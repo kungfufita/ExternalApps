@@ -66,6 +66,7 @@
       <button class="tab" role="tab" data-tab="names" aria-selected="false">72 Names</button>
       <button class="tab" role="tab" data-tab="worlds" aria-selected="false">Worlds</button>
       <button class="tab" role="tab" data-tab="tarot" aria-selected="false">Tarot</button>
+      <button class="tab" role="tab" data-tab="reading" aria-selected="false">Reading</button>
       <button class="tab" role="tab" data-tab="guide" aria-selected="false">Guide</button>
       <button class="tab" role="tab" data-tab="journal" aria-selected="false">Journal</button>
       <button class="tab" role="tab" data-tab="history" aria-selected="false">History</button>
@@ -206,6 +207,54 @@
         <details class="prep-sec" data-sec="tarot-sources">
           <summary><span class="prep-num">§</span> Sources</summary>
           <div class="prep-body" id="tarot-sources"></div>
+        </details>
+      </section>
+
+      <!-- READING -->
+      <section class="tabpanel" data-tab="reading" role="tabpanel" hidden>
+        <p class="lead">A reading with the Rider–Waite deck. Choose a spread and a style, ask your question, then stop the shuffle yourself to draw each card. Readings are saved; add what actually happened later and compare.</p>
+        <div id="rd-setup">
+          <div class="row2">
+            <label class="field">Spread<select id="rd-spread"></select></label>
+            <label class="field">Style<select id="rd-style"></select></label>
+          </div>
+          <p id="rd-spread-desc" class="note"></p>
+          <label class="field">Your question<textarea id="rd-question" rows="2" placeholder="Ask it plainly. Or leave empty for a general reading."></textarea></label>
+          <div class="row2">
+            <label class="toggle toggle-inline"><input id="rd-reversals" type="checkbox" checked> Allow reversed cards</label>
+            <label class="toggle toggle-inline"><input id="rd-images" type="checkbox" checked> Show card images</label>
+          </div>
+          <button class="btn btn-gold btn-wide" id="rd-begin" type="button">Shuffle the deck</button>
+        </div>
+        <div id="rd-draw" hidden>
+          <div class="rd-stage">
+            <div class="rd-deck" id="rd-deck"><img id="rd-face" alt="" draggable="false"><div class="rd-back" id="rd-back"></div></div>
+            <div class="rd-prompt"><div id="rd-pos" class="rd-posname"></div><div id="rd-posmean" class="note"></div></div>
+          </div>
+          <div class="transport">
+            <button class="btn btn-gold btn-wide" id="rd-stop" type="button">✋ Stop here: draw this card</button>
+            <button class="btn" id="rd-auto" type="button" title="Draw the remaining cards at random">Draw the rest</button>
+          </div>
+          <div id="rd-drawn" class="rd-drawn"></div>
+        </div>
+        <div id="rd-result" hidden></div>
+        <h2 class="h">Saved readings</h2>
+        <div class="row2">
+          <label class="field">Filter<select id="rd-filter"><option value="">All spreads</option></select></label>
+          <div class="field">Accuracy so far<div id="rd-stats" class="hist-version"></div></div>
+        </div>
+        <div id="rd-list" class="j-list"></div>
+        <details class="prep-sec" data-sec="rd-method">
+          <summary><span class="prep-num">§</span> How these readings are made <span class="prep-sub">the method and its sources</span></summary>
+          <div class="prep-body" id="rd-method"></div>
+        </details>
+        <details class="prep-sec" data-sec="rd-ai">
+          <summary><span class="prep-num">✦</span> Deeper readings with Claude <span class="prep-sub">optional, needs your own API key</span></summary>
+          <div class="prep-body">
+            <p class="note">The readings above are made on this device by the app's own method. If you add an Anthropic API key, a “Deeper reading” button appears on each reading and sends the cards, positions and your question to Claude for a longer written reading. The key is stored only in this browser and sent only to Anthropic. Usage is billed to your key.</p>
+            <label class="field">Anthropic API key<input id="rd-key" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+            <div class="transport"><button class="btn" id="rd-key-save" type="button">Save key on this device</button><button class="btn" id="rd-key-clear" type="button">Forget key</button></div>
+          </div>
         </details>
       </section>
 

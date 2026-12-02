@@ -455,3 +455,56 @@ body.wide .panel-grip-hint { display: none; }
 
 .speak-tap { font-size: 18px; padding: 0 10px; }
 .speak-tap[aria-pressed="true"] { color: var(--gold); border-color: rgba(242, 209, 75, 0.5); }
+
+/* ───────────── card images ───────────── */
+.t-img { text-align: center; margin: 8px 0; }
+.t-img img { width: min(100%, 220px); border-radius: 8px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); border: 1px solid rgba(255, 255, 255, 0.12); }
+.t-img-sm img { width: min(100%, 160px); }
+.t-img .note { margin-top: 6px; }
+body.no-card-images .rd-card img, body.no-card-images .rd-mini img, body.no-card-images #rd-face { display: none; }
+
+/* ───────────── reading ───────────── */
+.rd-stage { display: flex; gap: 14px; align-items: center; margin: 8px 0; }
+.rd-deck { position: relative; width: 120px; height: 201px; flex: none; perspective: 600px; }
+.rd-deck img { width: 120px; height: 201px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(255,255,255,.15); box-shadow: 0 8px 30px rgba(0,0,0,.6); display: block; }
+.rd-back { position: absolute; inset: -4px -6px 4px 6px; border-radius: 8px; background: repeating-linear-gradient(45deg, #1b1f3a 0 6px, #262b52 6px 12px); border: 1px solid rgba(242, 209, 75, 0.35); z-index: -1; }
+.rd-prompt { flex: 1; }
+.rd-posname { font-size: 17px; font-weight: 700; color: var(--gold); }
+.rd-drawn { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.rd-drawn .rd-card { width: 64px; text-align: center; font-size: 10px; color: var(--muted); }
+.rd-card img { width: 100%; border-radius: 5px; border: 1px solid rgba(255,255,255,.12); display: block; transition: transform .3s; }
+.rd-card.rev img { transform: rotate(180deg); }
+.rd-cap { margin-top: 3px; line-height: 1.25; }
+.rd-cap b { color: var(--text); }
+.rd-view .rd-q { font-style: italic; color: var(--muted); margin: 6px 0; }
+.rd-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 10px 0; }
+.rd-layout figure { margin: 0; cursor: pointer; }
+.rd-layout figcaption { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 3px; line-height: 1.25; }
+.rd-layout figcaption b { color: var(--text); }
+.rd-layout.rd-celtic { grid-template-columns: repeat(5, 1fr); }
+.rd-layout.rd-tree { grid-template-columns: repeat(3, 1fr); }
+.rd-layout.rd-year { grid-template-columns: repeat(4, 1fr); }
+.rd-text { display: grid; gap: 8px; margin: 10px 0; }
+.rd-block { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.035); border-left: 2px solid rgba(242, 209, 75, 0.35); }
+.rd-bh { font-size: 13px; margin-bottom: 3px; }
+.rd-pos { color: var(--gold); font-weight: 600; text-transform: uppercase; font-size: 10.5px; letter-spacing: .08em; }
+.rd-block p { margin: 0; font-size: 13.5px; }
+.rd-verdict { display: flex; gap: 3px; margin-top: 6px; }
+.rd-add { grid-template-columns: auto 1fr auto; align-items: start; }
+.rd-add textarea { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; padding: 8px; color: var(--text); min-height: 44px; resize: vertical; min-width: 0; }
+.rd-mini { display: flex; gap: 3px; margin: 6px 0; flex-wrap: wrap; }
+.rd-mini img { width: 28px; border-radius: 3px; border: 1px solid rgba(255,255,255,.1); }
+.rd-mini img.rev { transform: rotate(180deg); }
+.rd-acc { margin-bottom: 6px; }
+body.narrow .rd-layout.rd-celtic { grid-template-columns: repeat(3, 1fr); }
+body.narrow .rd-stage { flex-direction: column; align-items: stretch; }
+body.narrow .rd-deck { margin: 0 auto; }
+
+/* microphone */
+.mic-wrap { position: relative; display: block; min-width: 0; width: 100%; }
+.mic-wrap > textarea, .mic-wrap > input { width: 100%; padding-right: 44px; }
+.mic { position: absolute; right: 6px; bottom: 6px; width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--line); background: rgba(13, 16, 32, 0.9); color: var(--gold); cursor: pointer; font-size: 15px; z-index: 2; }
+.mic.on { background: var(--danger); color: #fff; border-color: var(--danger); animation: mic-pulse 1.2s ease-in-out infinite; }
+.mic.mic-off { opacity: 0.35; }
+@keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 106, 106, 0.6); } 50% { box-shadow: 0 0 0 8px rgba(240, 106, 106, 0); } }
+.rd-add .mic { bottom: auto; top: 6px; }

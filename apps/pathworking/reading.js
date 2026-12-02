@@ -1,0 +1,259 @@
+/* Pathworking — Tarot readings: the deck, the spreads, the styles, and the interpretation engine.
+   Card images are the 1909 Rider–Waite–Smith deck (Pamela Colman Smith; public domain).
+   The method below is a synthesis of the published practice of A. E. Waite (Pictorial Key),
+   Eden Gray (Complete Guide), Rachel Pollack (78 Degrees of Wisdom), Mary K. Greer (21 Ways),
+   the Golden Dawn's Book T (elemental dignities), Crowley (Book of Thoth) and the Romani /
+   Etteilla fortune-telling tradition. Wording is the app's own. */
+
+import { MAJORS } from "./tarot.js";
+
+/* ─── the deck ─────────────────────────────────────────────────────────────── */
+const SUITS = {
+  wands: { name: "Wands", element: "Fire", color: "#f03a3a", file: "w", world: "Atziluth", realm: "will, work, passion, enterprise" },
+  cups: { name: "Cups", element: "Water", color: "#2f6fd6", file: "c", world: "Briah", realm: "feeling, love, relationships, the inner life" },
+  swords: { name: "Swords", element: "Air", color: "#f7f3b0", file: "s", world: "Yetzirah", realm: "thought, conflict, truth, decision" },
+  pentacles: { name: "Pentacles", element: "Earth", color: "#8a7a3a", file: "p", world: "Assiah", realm: "money, body, home, work, the practical" },
+};
+const NUM = ["", "Ace", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Page", "Knight", "Queen", "King"];
+const SEPH = ["", "kether", "chokmah", "binah", "chesed", "geburah", "tiphareth", "netzach", "hod", "yesod", "malkuth", "malkuth", "chokmah", "binah", "tiphareth"];
+/* RWS court → Golden Dawn letter of the Name */
+const COURT_GD = { 11: "Princess · Earth · final Heh", 12: "Knight · Fire · Yod", 13: "Queen · Water · Heh", 14: "King (Prince) · Air · Vav" };
+
+/* Upright / reversed meanings for the 56 minors: [upright, reversed]. */
+const MINOR = {
+  wands: [null,
+    ["A spark: new energy, inspiration, the beginning of an enterprise, raw creative force.", "A false start, a plan without fire, delays, creative block."],
+    ["Dominion: planning, a decision between two directions, the world in your hand, bold intention.", "Fear of the unknown, poor planning, staying in the known."],
+    ["Established strength: ships sent out, expansion, foresight, waiting confidently for returns.", "Delays, obstacles to plans, lack of foresight, frustration."],
+    ["Perfected work: celebration, homecoming, harmony, a stable foundation, marriage or community.", "Insecurity at home, transience, a celebration delayed."],
+    ["Strife: competition, conflict, scattered energy, a contest that tests everyone in it.", "Avoiding conflict, inner conflict, tension released or suppressed."],
+    ["Victory: public recognition, success after effort, a laurel crown, confidence.", "Fall from favour, egotism, a victory that is hollow, delay in recognition."],
+    ["Valour: standing your ground against many, courage under pressure, defending a position.", "Giving up, overwhelmed, exhaustion, yielding ground."],
+    ["Swiftness: rapid movement, news, travel, things set in motion all at once.", "Delays, frustration, haste that misfires, miscommunication."],
+    ["Great strength: resilience, the last defence, wounded but standing, persistence.", "Paranoia, stubbornness, exhaustion, refusing help."],
+    ["Oppression: carrying too much, responsibility turned to burden, overwork near its end.", "Collapse under a load, or the putting-down of a burden; delegation."],
+    ["The Page: an enthusiastic messenger, a creative idea, a young spark, news of a venture.", "Bad news, a fickle spark, a plan without substance."],
+    ["The Knight: energy in motion, adventure, impulsive passion, a swift departure.", "Recklessness, haste, a journey delayed, scattered force."],
+    ["The Queen: warmth, confidence, magnetism, a woman of fire and generosity.", "Jealousy, demanding, temper, confidence turned to domination."],
+    ["The King: leadership, vision, a natural leader, mastery of will, the entrepreneur.", "Tyranny, impulsiveness, a leader who will not listen."]],
+  cups: [null,
+    ["The overflowing cup: love offered, emotional beginning, compassion, spiritual nourishment.", "Emotions blocked, a love refused or withheld, emptiness."],
+    ["Love: partnership, union, mutual attraction, a bond made, reconciliation.", "Disharmony, a bond broken, imbalance between two."],
+    ["Abundance: friendship, celebration, community, three who rejoice together.", "Overindulgence, gossip, a third party, isolation from friends."],
+    ["Blended pleasure: apathy, a gift unnoticed, contemplation, boredom with what is given.", "Awareness returns; a new offer accepted; the end of withdrawal."],
+    ["Loss in pleasure: grief, regret, mourning the spilled cups while two still stand.", "Acceptance, moving on, forgiveness, recovery."],
+    ["Pleasure: nostalgia, childhood, innocence, a gift from the past, kindness.", "Living in the past, naive, or release from it."],
+    ["Illusory success: too many choices, fantasy, wishful thinking, the castle in the clouds.", "Clarity, a choice made, determination, illusion dispelled."],
+    ["Abandoned success: walking away from what no longer feeds you, a journey inward.", "Fear of change, clinging, aimless drifting; or a return."],
+    ["Material happiness: contentment, a wish granted, satisfaction, hospitality.", "Smugness, dissatisfaction beneath comfort, a wish that costs."],
+    ["Perfected success: family harmony, lasting happiness, the rainbow, alignment of values.", "A broken family, disharmony, misaligned values."],
+    ["The Page: a message of feeling, creative imagination, intuition, a tender beginning.", "Emotional immaturity, a message withheld, escapism."],
+    ["The Knight: romance, a proposal, the knight of the Grail, charm, following the heart.", "Moodiness, unrealistic romance, a promise not kept."],
+    ["The Queen: compassion, intuition, emotional depth, a nurturer, a reader of hearts.", "Insecurity, dependence, martyrdom, feelings overwhelming."],
+    ["The King: emotional maturity, diplomacy, the steady heart, counsel, control of feeling.", "Manipulation, coldness, emotional volatility, moodiness."]],
+  swords: [null,
+    ["Breakthrough: clarity, a new idea, truth cutting through, mental force.", "Confusion, a truth misused, clouded judgement."],
+    ["Peace restored: stalemate, a blindfolded truce, a decision avoided, balance by not looking.", "Information surfaces, the stalemate breaks, a difficult choice made."],
+    ["Sorrow: heartbreak, painful truth, grief, separation, the three swords in the heart.", "Recovery, forgiveness, releasing pain, or refusing to feel it."],
+    ["Rest from strife: retreat, recuperation, meditation, needed rest before the next trial.", "Restlessness, burnout, returning to the fray too soon."],
+    ["Defeat: a win at others' expense, conflict with hollow victory, dishonour.", "Reconciliation, making amends, or defeat accepted."],
+    ["Earned success: passage to calmer water, transition, leaving trouble behind, a journey.", "Unfinished business, resistance to change, stuck in rough water."],
+    ["Unstable effort: strategy, stealth, getting away with something, cunning, theft.", "Confession, conscience, a plan exposed, coming clean."],
+    ["Shortened force: feeling trapped, restriction, bound by one's own fears, victimhood.", "Release, new perspective, self-acceptance, freedom found."],
+    ["Despair and cruelty: anxiety, nightmares, guilt, the mind at 3 a.m.", "Hope returning, the worst not realised, seeking help."],
+    ["Ruin: an ending, rock bottom, betrayal, the finality after which there is only dawn.", "Recovery, the worst over, resisting an inevitable end."],
+    ["The Page: curiosity, vigilance, new ideas, a message with an edge, mental energy.", "Gossip, haste in speech, deception, all talk."],
+    ["The Knight: ambition, driving force, direct action, a charge into the wind.", "Recklessness, no direction, aggression, burnout."],
+    ["The Queen: clear perception, independence, honesty without cruelty, hard-won wisdom.", "Coldness, bitterness, cruelty, a cutting tongue."],
+    ["The King: intellectual authority, truth, the judge, reason, discipline.", "Manipulation, tyranny of the mind, abuse of authority."]],
+  pentacles: [null,
+    ["A seed of prosperity: opportunity, manifestation, a new job or home, the material root.", "Lost opportunity, poor planning, scarcity thinking."],
+    ["Harmonious change: juggling, balance, adaptability, two concerns in rhythm.", "Overcommitment, dropped balls, disorganisation."],
+    ["Material works: teamwork, skill, the craftsman recognised, collaboration, apprenticeship.", "Lack of teamwork, shoddy work, disharmony at work."],
+    ["Earthly power: holding on, security, control, saving, possessiveness.", "Generosity, release, or financial insecurity, spending."],
+    ["Material trouble: hardship, poverty, feeling left out in the cold, illness, faith nearby unseen.", "Recovery, spiritual poverty, or help accepted."],
+    ["Material success: generosity, charity, giving and receiving, debts paid, balance of means.", "Strings attached, debt, inequality, charity with conditions."],
+    ["Success unfulfilled: patience, investment, assessing the harvest, long-term view.", "Impatience, wasted effort, poor investment."],
+    ["Prudence: diligence, craftsmanship, skill development, repetition, apprenticeship.", "Perfectionism, lack of ambition, uninspired work."],
+    ["Material gain: luxury, self-sufficiency, the fruit of discipline, refinement, independence.", "Over-dependence, superficiality, living beyond means."],
+    ["Wealth: legacy, family, inheritance, long-term security, roots established.", "Family disputes, financial failure, a legacy lost."],
+    ["The Page: a student, manifestation, a practical new skill, good news about money or study.", "Procrastination, lack of progress, a plan without a base."],
+    ["The Knight: efficiency, routine, hard work, responsibility, slow and reliable.", "Laziness, boredom, feeling stuck, obsession with detail."],
+    ["The Queen: nurturing practicality, a working home, abundance, warmth and security.", "Self-care neglected, work-home imbalance, smothering."],
+    ["The King: wealth, business acumen, leadership through provision, security, the patriarch.", "Greed, materialism, stubbornness, corruption."]],
+};
+
+export function buildDeck() {
+  const deck = [];
+  for (const m of MAJORS) deck.push({ id: `m${String(m.num).padStart(2, "0")}`, kind: "major", name: m.name, short: m.name, roman: m.roman, num: m.num, path: m.path, title: m.title, upright: m.upright, reversed: m.reversed, secret: m.secret, img: `cards/m${String(m.num).padStart(2, "0")}.jpg`, element: null, suit: null });
+  for (const [key, s] of Object.entries(SUITS)) {
+    for (let n = 1; n <= 14; n++) {
+      const [up, rev] = MINOR[key][n];
+      deck.push({ id: `${s.file}${String(n).padStart(2, "0")}`, kind: n > 10 ? "court" : n === 1 ? "ace" : "pip", name: `${NUM[n]} of ${s.name}`, short: `${NUM[n]} of ${s.name}`, num: n, suit: key, suitName: s.name, element: s.element, color: s.color, world: s.world, seph: SEPH[n], gd: COURT_GD[n] || null, upright: up, reversed: rev, img: `cards/${s.file}${String(n).padStart(2, "0")}.jpg` });
+    }
+  }
+  return deck;
+}
+export const DECK = buildDeck();
+export const CARD_BY_ID = Object.fromEntries(DECK.map(c => [c.id, c]));
+/* image for a card from the Tarot tab's own lists: majors by number, minors by suit and rank */
+export function cardImage(c) {
+  if (c.num != null && c.roman != null) return `cards/m${String(c.num).padStart(2, "0")}.jpg`;
+  const file = SUITS[c.suit]?.file; if (!file) return null;
+  const n = c.kind === "court" ? ({ king: 12, queen: 13, prince: 14, princess: 11 })[c.id.split("-")[1]] : c.num;
+  return n ? `cards/${file}${String(n).padStart(2, "0")}.jpg` : null;
+}
+
+/* ─── spreads ──────────────────────────────────────────────────────────────── */
+export const SPREADS = [
+  { key: "one", name: "One card", group: "Quick", cards: 1, desc: "The heart of the matter. Draw one card for the day, a question, or a meditation.",
+    positions: [["The card", "What the matter is, in one image."]] },
+  { key: "yesno", name: "Yes or no", group: "Quick", cards: 1, desc: "One card, read for its leaning: upright inclines to yes, reversed to no; the card itself says why and how.",
+    positions: [["The answer", "Upright inclines toward yes, reversed toward no; the card explains the conditions."]] },
+  { key: "ppf", name: "Past · Present · Future", group: "Three cards", cards: 3, desc: "The classic three: where it came from, where it stands, where it goes if nothing changes.",
+    positions: [["Past", "The root; what brought the matter here."], ["Present", "The situation now; what is at work."], ["Future", "Where it tends, if the present continues."]] },
+  { key: "sao", name: "Situation · Action · Outcome", group: "Three cards", cards: 3, desc: "For a decision: what is, what to do, what follows.",
+    positions: [["Situation", "The matter as it truly stands."], ["Action", "What is asked of you; the counsel."], ["Outcome", "What the action tends to bring."]] },
+  { key: "mbs", name: "Mind · Body · Spirit", group: "Three cards", cards: 3, desc: "A check-in on the three levels of your own state.",
+    positions: [["Mind", "Your thinking and what occupies it."], ["Body", "Health, energy, the material and practical."], ["Spirit", "The inner life, meaning, what the soul is doing."]] },
+  { key: "celtic", name: "Celtic Cross", group: "Full readings", cards: 10, desc: "Waite's ten-card spread: the cross of the situation and the staff of its unfolding. The fullest picture of one question.",
+    positions: [["The heart of the matter", "The querent's situation at its centre."], ["What crosses it", "The challenge or the help laid across it; read it as the obstacle first."],
+      ["The foundation", "The root beneath; what is already established, often unconscious."], ["The recent past", "What is passing out of the matter."],
+      ["The crown", "What crowns it: the best that can be hoped for, or what is consciously aimed at."], ["The near future", "What is coming into the matter next."],
+      ["The self", "The querent's own attitude and part in it."], ["The house", "Environment, other people, how the matter is seen from outside."],
+      ["Hopes and fears", "What is hoped for and feared, often the same thing."], ["The outcome", "Where the whole tends; read with position 1 and 6."]] },
+  { key: "tree", name: "Tree of Life", group: "Full readings", cards: 10, desc: "Ten cards on the ten Sephiroth: the question seen on every level from spirit to matter. The Qabalistic reading; the model lights each sphere as its card is drawn.",
+    positions: [["Kether", "The highest ideal; the spiritual root of the question."], ["Chokmah", "The creative force; initiative, the father-principle, what drives."], ["Binah", "Understanding; limits, sorrows, form, the mother-principle."],
+      ["Chesed", "Resources, blessings, growth, what is given."], ["Geburah", "Conflict, discipline, what must be cut away."], ["Tiphareth", "The heart; the self at the centre; health and balance."],
+      ["Netzach", "Love, desire, the arts, the emotions in the matter."], ["Hod", "Mind, work, communication, plans."], ["Yesod", "The unconscious, imagination, dreams, sexuality, the hidden foundation."], ["Malkuth", "The material outcome: home, body, money, what manifests."]],
+    seph: ["kether", "chokmah", "binah", "chesed", "geburah", "tiphareth", "netzach", "hod", "yesod", "malkuth"] },
+  { key: "horseshoe", name: "Horseshoe", group: "Full readings", cards: 7, desc: "Seven cards in an arc: the fortune-teller's spread for a situation and its advice.",
+    positions: [["Past", "What has shaped it."], ["Present", "What is now."], ["Hidden influences", "What works unseen."], ["Obstacles", "What stands in the way."], ["Others", "People and environment around it."], ["Advice", "The best course."], ["Outcome", "The likely result."]] },
+  { key: "relationship", name: "Relationship", group: "Relationships", cards: 5, desc: "Two people and the bond between them.",
+    positions: [["You", "How you stand in it."], ["The other", "How they stand in it."], ["The bond", "What is between you; the relationship as a third thing."], ["The challenge", "What tests it."], ["Where it tends", "The direction of the bond."]] },
+  { key: "decision", name: "Decision", group: "Decisions", cards: 5, desc: "Two roads laid side by side with what you cannot see.",
+    positions: [["The situation", "The matter behind the choice."], ["Road A", "The first option and its character."], ["Road B", "The second option and its character."], ["What you do not see", "The hidden factor that bears on both."], ["Counsel", "The advice of the cards."]] },
+  { key: "shadow", name: "Shadow work", group: "Inner work", cards: 4, desc: "A psychological spread after Jung and Pollack: the mask, the shadow, its wish, the integration.",
+    positions: [["The persona", "The face you show and believe."], ["The shadow", "What is disowned and projected."], ["What the shadow wants", "The need beneath the disowned thing."], ["Integration", "How the two are reconciled."]] },
+  { key: "pathprep", name: "Before a pathworking", group: "Inner work", cards: 3, desc: "Three cards before travelling a path: its lesson, its test, its gift. Log them with the session.",
+    positions: [["The lesson", "What this path has to teach you now."], ["The test", "What on the path will test you."], ["The gift", "What you may bring back."]] },
+  { key: "year", name: "Year ahead", group: "Full readings", cards: 13, desc: "Twelve cards for twelve months around a thirteenth for the year's theme.",
+    positions: [["Theme of the year", "The card at the centre."], ...Array.from({ length: 12 }, (_, i) => [`Month ${i + 1}`, `The character of month ${i + 1} from today.`])] },
+];
+export const SPREAD_BY_KEY = Object.fromEntries(SPREADS.map(s => [s.key, s]));
+
+/* ─── styles ───────────────────────────────────────────────────────────────── */
+export const STYLES = [
+  { key: "classical", name: "Classical (Waite / Gray)", desc: "The Pictorial Key tradition: traditional meanings, upright and reversed, read plainly against the positions.",
+    intro: q => `A classical reading${q ? ` on the question: “${q}”` : ""}. Each card is read by its traditional meaning in its position.`,
+    frame: (c, rev) => rev ? `Reversed, the card's force is blocked, delayed or turned inward.` : `Upright, the card's force is direct and available.`,
+    close: "Take the cards as a description of forces, not a verdict. The outcome card shows a tendency that your own action can still turn." },
+  { key: "psych", name: "Psychological (Pollack / Greer)", desc: "The cards as a mirror of the psyche: each one asks a question of you rather than predicting an event.",
+    intro: q => `A psychological reading${q ? ` around “${q}”` : ""}. Each card is an image of something in you; read it as a question, not a verdict.`,
+    frame: (c, rev) => rev ? `Reversed: this energy is held inside, resisted, or not yet conscious. Ask what you are refusing to see in it.` : `Upright: this energy is active and conscious. Ask how you are living it out.`,
+    close: "Close by choosing one card to carry for the week and asking it, each morning, what it wants from you. Write what comes." },
+  { key: "qabalah", name: "Qabalistic (Golden Dawn / Crowley)", desc: "The cards as the Tree: trumps on their paths, pips on their Sephiroth in the four Worlds, with elemental dignities between neighbours.",
+    intro: q => `A Qabalistic reading${q ? ` on “${q}”` : ""}. Trumps are read as paths, pips as Sephiroth in their World; neighbouring cards strengthen or weaken one another by element.`,
+    frame: (c, rev) => c.kind === "major" ? `Path ${c.path} of the Tree.` : `${c.element} in ${c.seph[0].toUpperCase() + c.seph.slice(1)}, in the World of ${c.world}${c.gd ? `; ${c.gd}` : ""}.`,
+    close: "Count the Worlds: many Wands and the matter is a question of will; many Cups, of feeling; Swords, of mind; Pentacles, of what is already manifest. Majors mark where the paths of fate cross the matter." },
+  { key: "fortune", name: "Fortune-telling (Romani / Etteilla)", desc: "The old predictive style: events, people and timing, said plainly, as at the fair.",
+    intro: q => `A fortune-telling reading${q ? ` for “${q}”` : ""}. The cards are read for events, people and timing, as the old readers read them.`,
+    frame: (c, rev) => c.kind === "court" ? `A person: ${c.name.includes("King") ? "a mature man or a figure of authority" : c.name.includes("Queen") ? "a mature woman or a figure of care" : c.name.includes("Knight") ? "a young man or a messenger in motion" : "a young person, a child, or a message"}${rev ? ", unreliable or opposed" : ""}.` : rev ? `Expect delay or the opposite of the card's promise.` : `Expect the event the card names.`,
+    timing: c => c.kind === "major" ? "a turning point whose time is not fixed" : ({ wands: "days to a few weeks", swords: "weeks", cups: "weeks to months", pentacles: "months to a year" })[c.suit],
+    close: "Timing by suit is a convention, not a law: Wands and Swords move fast, Cups and Pentacles slowly. A Major Arcanum in the outcome means the matter is larger than the question." },
+  { key: "coach", name: "Counsel (advice-centred)", desc: "Every card read as advice: what to do, what to stop, what to watch.",
+    intro: q => `A counsel reading${q ? ` for “${q}”` : ""}. Each card is turned into advice.`,
+    frame: (c, rev) => rev ? `Counsel: what this card names is being resisted or overdone. Ease it.` : `Counsel: lean into what this card names.`,
+    close: "End with one action you will take this week from the advice card, and write it where you will see it." },
+];
+export const STYLE_BY_KEY = Object.fromEntries(STYLES.map(s => [s.key, s]));
+
+/* ─── elemental dignities (Book T): same element strengthens; Fire–Water and Air–Earth weaken ─── */
+const ENEMIES = { Fire: "Water", Water: "Fire", Air: "Earth", Earth: "Air" };
+const FRIENDS = { Fire: "Air", Air: "Fire", Water: "Earth", Earth: "Water" };
+function dignity(a, b) {
+  if (!a.element || !b.element) return null;
+  if (a.element === b.element) return "strengthen each other (same element)";
+  if (ENEMIES[a.element] === b.element) return "weaken each other (contrary elements)";
+  if (FRIENDS[a.element] === b.element) return "are friendly (allied elements)";
+  return "are neutral to each other";
+}
+
+/* ─── interpretation ───────────────────────────────────────────────────────── */
+export function interpret({ spreadKey, styleKey, question, draws }) {
+  const spread = SPREAD_BY_KEY[spreadKey], style = STYLE_BY_KEY[styleKey] || STYLES[0];
+  const cards = draws.map(d => ({ ...CARD_BY_ID[d.id], rev: !!d.rev }));
+  const out = [];
+  out.push({ h: spread.name, p: style.intro(question) });
+  // per position
+  cards.forEach((c, i) => {
+    const [pname, pmean] = spread.positions[i] || [`Card ${i + 1}`, ""];
+    const meaning = c.rev ? c.reversed : c.upright;
+    let text = `${meaning} ${style.frame(c, c.rev)}`;
+    if (style.key === "fortune") text += ` Timing: ${style.timing(c)}.`;
+    if (style.key === "qabalah" && c.kind === "major") text += ` ${c.title}.`;
+    if (style.key === "psych" && c.kind === "major") text += ` ${c.secret}`;
+    if (spread.key === "yesno") text = `${c.rev ? "The leaning is no, or not yet." : "The leaning is yes."} ${c.kind === "major" ? "A Major Arcanum: the answer is firm and the matter is larger than it looks." : ""} ${text}`;
+    if (spread.key === "celtic" && i === 1) text += ` Read this card as what crosses the first: ${c.rev ? "the obstacle is in retreat or turned inward" : "a real force to be met"}.`;
+    out.push({ pos: pname, posMeaning: pmean, card: c, p: text });
+  });
+  // dignities between neighbours (for linear spreads)
+  if (style.key === "qabalah" || cards.length <= 7) {
+    const pairs = [];
+    for (let i = 0; i < cards.length - 1; i++) { const d = dignity(cards[i], cards[i + 1]); if (d) pairs.push(`${cards[i].short} and ${cards[i + 1].short} ${d}`); }
+    if (pairs.length) out.push({ h: "Between the cards", p: pairs.join("; ") + "." });
+  }
+  // synthesis
+  const majors = cards.filter(c => c.kind === "major").length, courts = cards.filter(c => c.kind === "court").length, revs = cards.filter(c => c.rev).length;
+  const suits = {}; cards.forEach(c => { if (c.suit) suits[c.suit] = (suits[c.suit] || 0) + 1; });
+  const top = Object.entries(suits).sort((a, b) => b[1] - a[1])[0];
+  const nums = {}; cards.forEach(c => { if (c.kind === "pip" || c.kind === "ace") nums[c.num] = (nums[c.num] || 0) + 1; });
+  const repeated = Object.entries(nums).filter(([, n]) => n >= 2).map(([k]) => NUM[+k]);
+  const syn = [];
+  if (cards.length >= 3) {
+    if (majors >= Math.ceil(cards.length / 2)) syn.push(`${majors} of ${cards.length} cards are Major Arcana: the matter is driven by forces larger than the everyday, and its timing is not in your hands. Attend to the lesson rather than the tactics.`);
+    else if (majors === 0) syn.push("No Major Arcana: the matter is in the everyday and within your own reach; small actions decide it.");
+    if (top && top[1] >= Math.ceil(cards.length / 2)) { const s = SUITS[top[0]]; syn.push(`${s.name} dominate (${top[1]} of ${cards.length}): the question is really about ${s.realm}, whatever it seemed to be about.`); }
+    if (courts >= 2) syn.push(`${courts} court cards: other people are decisive here, or the matter turns on roles you and others are playing.`);
+    if (revs >= Math.ceil(cards.length / 2)) syn.push(`${revs} reversals: much of the energy is blocked, delayed or internal. Expect the matter to resolve inwardly before it resolves outwardly.`);
+    else if (revs === 0 && cards.length >= 5) syn.push("No reversals: the energies are direct and the situation is moving in the open.");
+    if (repeated.length) syn.push(`Repeated numbers (${repeated.join(", ")}): the same stage of a process appears more than once; the matter is stuck at, or defined by, that stage.`);
+    const names = cards.map(c => c.short);
+    if (names.includes("The Tower") && names.includes("The Star")) syn.push("The Tower with The Star: a collapse followed by hope; what falls was ready to fall.");
+    if (names.includes("Death") && names.includes("The Sun")) syn.push("Death with The Sun: an ending that is a rebirth.");
+    if (names.includes("The Lovers") && names.includes("The Devil")) syn.push("The Lovers with The Devil: a bond and a bondage; ask which this is.");
+    if (names.includes("The Moon") && cards.some(c => c.suit === "swords")) syn.push("The Moon with Swords: anxieties that are not what they seem; wait for daylight before deciding.");
+  }
+  if (spread.key === "celtic" && cards.length === 10) {
+    const a = cards[0], o = cards[9], f = cards[5];
+    syn.push(`The arc: from ${a.short}${a.rev ? " (reversed)" : ""} at the centre, through ${f.short}${f.rev ? " (reversed)" : ""} in the near future, to ${o.short}${o.rev ? " (reversed)" : ""} as the outcome. ${o.kind === "major" ? "The outcome is a Major Arcanum: decisive." : o.rev ? "A reversed outcome: the matter does not conclude as hoped unless the crossing card is met." : "An upright outcome: the tendency is clear."}`);
+  }
+  if (spread.key === "tree" && cards.length === 10) {
+    const k = cards[0], m = cards[9], t = cards[5];
+    syn.push(`From Kether (${k.short}) to Malkuth (${m.short}): what began as ${k.rev ? "a blocked ideal" : "an ideal"} manifests as ${m.rev ? "a delayed or diverted result" : "a concrete result"}, with ${t.short} at the heart in Tiphareth. Where the middle pillar cards (1, 6, 9, 10) agree, the matter flows; where they contradict, that is where to work.`);
+  }
+  if (syn.length) out.push({ h: "Reading the whole", p: syn.join(" ") });
+  out.push({ h: "To close", p: style.close });
+  return out;
+}
+
+/* plain text of an interpretation, for storage, export and the AI prompt */
+export function interpretationText(blocks) {
+  return blocks.map(b => b.card ? `${b.pos} — ${b.card.name}${b.card.rev ? " (reversed)" : ""}: ${b.p}` : `${b.h ? b.h + ". " : ""}${b.p}`).join("\n\n");
+}
+
+/* prompt for an optional deeper reading by Claude */
+export function aiPrompt({ spreadKey, styleKey, question, draws, blocks }) {
+  const spread = SPREAD_BY_KEY[spreadKey], style = STYLE_BY_KEY[styleKey];
+  const lines = draws.map((d, i) => { const c = CARD_BY_ID[d.id]; return `${i + 1}. ${spread.positions[i][0]} (${spread.positions[i][1]}): ${c.name}${d.rev ? ", reversed" : ""}`; });
+  return `You are an experienced tarot reader working in the ${style.name} style: ${style.desc}
+Spread: ${spread.name}. ${spread.desc}
+Question: ${question || "(no question stated; a general reading)"}
+Cards drawn:
+${lines.join("\n")}
+
+The app's own position-by-position notes:
+${interpretationText(blocks)}
+
+Give a reading of about 400 words: read each card in its position, then the cards in relation to each other, then the whole. Be concrete and honest; name tensions; end with one piece of practical advice. Do not claim certainty about the future; speak of tendencies.`;
+}

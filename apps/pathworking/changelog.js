@@ -2,9 +2,18 @@
    Newest first. Each entry: version, date, title, and items tagged
    feature | adjusted | fixed | content. Add a new entry at the top for every release. */
 
-export const APP_VERSION = "1.5.0";
+export const APP_VERSION = "1.6.0";
 
 export const CHANGELOG = [
+  { version: "1.6.0", date: "2026-12-02", title: "Rider–Waite deck, readings, and voice input",
+    items: [
+      { type: "feature", text: "The Rider–Waite–Smith deck (1909, public domain): all 78 card images, shown in the Tarot tab for meditation and on the door step of every pathworking." },
+      { type: "feature", text: "Reading tab: thirteen spreads (one card, yes/no, three three-card spreads, Celtic Cross, Tree of Life, Horseshoe, Relationship, Decision, Shadow work, Before a pathworking, Year ahead) in five styles (Classical, Psychological, Qabalistic, Fortune-telling, Counsel). The deck shuffles and the cards pass under your hand; you stop it yourself to draw each card, with reversals decided at that instant." },
+      { type: "feature", text: "Interpretation on the device: each card by its meaning, position and style; neighbours by elemental dignities; the whole by the readers' rules of thumb (Majors, dominant suit, court cards, reversals, repeated numbers, famous pairings); spread-specific arcs for the Celtic Cross and the Tree of Life. The Tree of Life spread lights each Sephirah on the model as its card is drawn." },
+      { type: "feature", text: "Readings are saved. Add what actually happened as dated entries, mark each position as borne out, partly or not, and see accuracy per reading, overall, by spread and by style. Export a reading as text; read it aloud." },
+      { type: "feature", text: "Voice to text: a microphone button on the question, the outcome diary, reading notes and the journal's long fields, using the browser's own speech recognition." },
+      { type: "feature", text: "Optional deeper reading with Claude, using your own API key stored on the device." },
+    ] },
   { version: "1.5.0", date: "2026-11-24", title: "The Middle Pillar, voice-guided",
     items: [
       { type: "feature", text: "Guide: a second practice, the Middle Pillar exercise after Ted Andrews' method in Simplified Magic. Ten steps: settle, charge each of the five centres (crown, throat, heart, sacrum, feet) by toning its Divine Name four times, join the pillar, circulate down the left and up the right, down the front and up the back, the fountain, absorb and ground." },
