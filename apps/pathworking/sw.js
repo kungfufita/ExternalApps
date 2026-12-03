@@ -1,6 +1,6 @@
 /* Pathworking service worker — offline-first app shell.
    Everything the app needs (including the vendored Three.js build) is cached on install. */
-const CACHE = "pathworking-v6";
+const CACHE = "pathworking-v9";
 const SHELL = [
   "./",
   "./index.html",
@@ -13,6 +13,9 @@ const SHELL = [
   "./tarot.js",
   "./changelog.js",
   "./speech.js",
+  "./middlepillar.js",
+  "./reading.js",
+  "./dictate.js",
   "./vendor/three.module.min.js",
   "./manifest.webmanifest",
   "./icons/icon.svg",

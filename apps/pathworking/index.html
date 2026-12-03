@@ -32,6 +32,7 @@
       <option value="phone">Phone</option>
       <option value="desktop">Desktop</option>
     </select>
+    <button id="speak-tap" class="btn btn-ghost speak-tap" type="button" aria-pressed="true" title="Speak on tap">🔊</button>
     <button id="share-btn" class="btn btn-ghost" type="button" title="Share this app">
       <span aria-hidden="true">⇪</span><span class="share-label"> Share</span>
     </button>
@@ -65,6 +66,7 @@
       <button class="tab" role="tab" data-tab="names" aria-selected="false">72 Names</button>
       <button class="tab" role="tab" data-tab="worlds" aria-selected="false">Worlds</button>
       <button class="tab" role="tab" data-tab="tarot" aria-selected="false">Tarot</button>
+      <button class="tab" role="tab" data-tab="reading" aria-selected="false">Reading</button>
       <button class="tab" role="tab" data-tab="guide" aria-selected="false">Guide</button>
       <button class="tab" role="tab" data-tab="journal" aria-selected="false">Journal</button>
       <button class="tab" role="tab" data-tab="history" aria-selected="false">History</button>
@@ -101,7 +103,7 @@
 
       <!-- DESCENT -->
       <section class="tabpanel" data-tab="descent" role="tabpanel" hidden>
-        <p class="lead">The Light descends from the Source and opens each channel in turn. Follow it with your breath, resting at each Sephirah.</p>
+        <p class="lead">The Light descends from the Source and opens each channel in turn. Follow it with your breath, resting at each Sephirah. For the Middle Pillar as a voice-guided exercise with the toned Names, see the Guide tab.</p>
         <label class="field">Sequence
           <select id="descent-preset">
             <option value="flash">Lightning Flash — Kether to Malkuth through all ten</option>
@@ -208,6 +210,54 @@
         </details>
       </section>
 
+      <!-- READING -->
+      <section class="tabpanel" data-tab="reading" role="tabpanel" hidden>
+        <p class="lead">A reading with the Rider–Waite deck. Choose a spread and a style, ask your question, then stop the shuffle yourself to draw each card. Readings are saved; add what actually happened later and compare.</p>
+        <div id="rd-setup">
+          <div class="row2">
+            <label class="field">Spread<select id="rd-spread"></select></label>
+            <label class="field">Style<select id="rd-style"></select></label>
+          </div>
+          <p id="rd-spread-desc" class="note"></p>
+          <label class="field">Your question<textarea id="rd-question" rows="2" placeholder="Ask it plainly. Or leave empty for a general reading."></textarea></label>
+          <div class="row2">
+            <label class="toggle toggle-inline"><input id="rd-reversals" type="checkbox" checked> Allow reversed cards</label>
+            <label class="toggle toggle-inline"><input id="rd-images" type="checkbox" checked> Show card images</label>
+          </div>
+          <button class="btn btn-gold btn-wide" id="rd-begin" type="button">Shuffle the deck</button>
+        </div>
+        <div id="rd-draw" hidden>
+          <div class="rd-stage">
+            <div class="rd-deck" id="rd-deck"><img id="rd-face" alt="" draggable="false"><div class="rd-back" id="rd-back"></div></div>
+            <div class="rd-prompt"><div id="rd-pos" class="rd-posname"></div><div id="rd-posmean" class="note"></div></div>
+          </div>
+          <div class="transport">
+            <button class="btn btn-gold btn-wide" id="rd-stop" type="button">✋ Stop here: draw this card</button>
+            <button class="btn" id="rd-auto" type="button" title="Draw the remaining cards at random">Draw the rest</button>
+          </div>
+          <div id="rd-drawn" class="rd-drawn"></div>
+        </div>
+        <div id="rd-result" hidden></div>
+        <h2 class="h">Saved readings</h2>
+        <div class="row2">
+          <label class="field">Filter<select id="rd-filter"><option value="">All spreads</option></select></label>
+          <div class="field">Accuracy so far<div id="rd-stats" class="hist-version"></div></div>
+        </div>
+        <div id="rd-list" class="j-list"></div>
+        <details class="prep-sec" data-sec="rd-method">
+          <summary><span class="prep-num">§</span> How these readings are made <span class="prep-sub">the method and its sources</span></summary>
+          <div class="prep-body" id="rd-method"></div>
+        </details>
+        <details class="prep-sec" data-sec="rd-ai">
+          <summary><span class="prep-num">✦</span> Deeper readings with Claude <span class="prep-sub">optional, needs your own API key</span></summary>
+          <div class="prep-body">
+            <p class="note">The readings above are made on this device by the app's own method. If you add an Anthropic API key, a “Deeper reading” button appears on each reading and sends the cards, positions and your question to Claude for a longer written reading. The key is stored only in this browser and sent only to Anthropic. Usage is billed to your key.</p>
+            <label class="field">Anthropic API key<input id="rd-key" type="password" placeholder="sk-ant-…" autocomplete="off"></label>
+            <div class="transport"><button class="btn" id="rd-key-save" type="button">Save key on this device</button><button class="btn" id="rd-key-clear" type="button">Forget key</button></div>
+          </div>
+        </details>
+      </section>
+
       <!-- GUIDE -->
       <section class="tabpanel" data-tab="guide" role="tabpanel" hidden>
         <p class="lead">A step-by-step pathworking for any of the twenty-two paths, with the model lighting the way. Suggested timings are only a rhythm; linger where you need to. <strong>Read the preparation sections below before your first journey.</strong></p>
@@ -239,10 +289,20 @@
           </details>
         </div>
 
-        <h2 class="h">Guided pathworking</h2>
-        <label class="field">Path
+        <h2 class="h">Guided practice</h2>
+        <label class="field">Practice
+          <select id="guide-practice">
+            <option value="path">Pathworking: travel a path of the Tree</option>
+            <option value="mp">Middle Pillar: charge the five centres (Ted Andrews' method)</option>
+          </select>
+        </label>
+        <label class="field" id="guide-path-field">Path
           <select id="guide-path"></select>
         </label>
+        <details class="prep-sec" data-sec="mp" id="mp-sec" hidden>
+          <summary><span class="prep-num">⚡</span> The Middle Pillar <span class="prep-sub">Ted Andrews' method, from Simplified Magic</span></summary>
+          <div class="prep-body" id="mp-body"></div>
+        </details>
         <div id="guide-readiness" class="readiness"></div>
         <div class="row2">
           <label class="toggle toggle-inline"><input id="guide-auto" type="checkbox"> Auto-advance</label>
@@ -251,7 +311,8 @@
         <details class="prep-sec" data-sec="voice">
           <summary><span class="prep-num">🔊</span> Voice <span class="prep-sub">hear the Names; read steps aloud</span></summary>
           <div class="prep-body" id="voice-box">
-            <label class="toggle"><input id="guide-read" type="checkbox"> Read each step aloud as it begins (eyes closed)</label>
+            <label class="toggle"><input id="voice-tap" type="checkbox"> Speak on tap: anything tapped says its name (also the 🔊 in the top bar)</label>
+            <label class="toggle"><input id="guide-read" type="checkbox"> Voice guidance: read each step as it begins and give the timed cues (tonings, breaths) while it runs</label>
             <label class="toggle"><input id="voice-vibrate" type="checkbox"> Vibrate slowly: draw out each syllable of a Name</label>
             <label class="field">Voice<select id="voice-sel"></select></label>
             <label class="field">Speed <input id="voice-rate" type="range" min="0.5" max="1.3" step="0.05" value="0.9"></label>
