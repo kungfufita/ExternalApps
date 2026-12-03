@@ -2,9 +2,20 @@
    Newest first. Each entry: version, date, title, and items tagged
    feature | adjusted | fixed | content. Add a new entry at the top for every release. */
 
-export const APP_VERSION = "1.6.0";
+export const APP_VERSION = "1.7.0";
 
 export const CHANGELOG = [
+  { version: "1.7.0", date: "2026-12-03", title: "Reading as you draw, asking the cards, opening the space, intuition",
+    items: [
+      { type: "feature", text: "Two larger spreads: the Grand Spread (21 cards, seven themes read as past, present and future) and the Astrological houses (13 cards)." },
+      { type: "feature", text: "Three ways to draw: stop the shuffle, choose a card face-down from the spread deck, or let the deck choose. Reversal is decided at the instant of the draw." },
+      { type: "feature", text: "Reading as the cards are drawn: each card is read in its position the moment it falls, with the voice if guidance is on, and you can ask about it before going on." },
+      { type: "feature", text: "Ask about any card, during the draw or in a saved reading: who is this (a person profile for courts and trumps), what impact is it having here (position weight, neighbours by elemental dignity, reversal, relation to your question), when, what it asks of you, what is hidden in it, or a question in your own words. Ask the reading as a whole too. Answers are spoken and saved with the reading." },
+      { type: "feature", text: "Clarifiers: let the deck choose a card to clarify another, or choose one face-down; it is read against the card it clarifies and kept with the reading." },
+      { type: "feature", text: "Opening and closing the space, guided and timed by the voice: ground, cleanse the room, yourself, and the deck and device, call protection in one of four traditions (Spirit and guides, Qabalistic Cross, the four Archangels, Earth and the elements), open to insight, state the intention; and afterwards thanks, release, closing and grounding. The app notes whether the space is open." },
+      { type: "content", text: "Developing intuition and the connection: the mechanism in eight practices (open the space, first impression before meaning, sense before you see, enter the card, one question asked once, check against life, discernment, daily contact), with sources." },
+      { type: "feature", text: "Two tracked exercises: First impression (turn a card, record your impression, reveal, rate the match) and Sense the card (guess suit and orientation face-down, then turn it), with running scores against chance." },
+    ] },
   { version: "1.6.0", date: "2026-12-02", title: "Rider–Waite deck, readings, and voice input",
     items: [
       { type: "feature", text: "The Rider–Waite–Smith deck (1909, public domain): all 78 card images, shown in the Tarot tab for meditation and on the door step of every pathworking." },
