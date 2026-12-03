@@ -508,3 +508,43 @@ body.narrow .rd-deck { margin: 0 auto; }
 .mic.mic-off { opacity: 0.35; }
 @keyframes mic-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(240, 106, 106, 0.6); } 50% { box-shadow: 0 0 0 8px rgba(240, 106, 106, 0); } }
 .rd-add .mic { bottom: auto; top: 6px; }
+
+/* ───────────── reading: live draw, asking, rituals, intuition ───────────── */
+.space-box { padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.ritual .say-box { margin: 8px 0; padding: 10px 12px; border-radius: 10px; background: rgba(242, 209, 75, 0.08); border: 1px solid rgba(242, 209, 75, 0.35); }
+.ritual .say-words { font-size: 16px; line-height: 1.5; margin: 4px 0 8px; color: var(--text); font-style: italic; }
+.pick-grid { display: flex; flex-wrap: wrap; gap: 3px; margin: 6px 0; }
+.pick { width: 30px; height: 48px; border-radius: 4px; border: 1px solid rgba(242, 209, 75, 0.4); background: repeating-linear-gradient(45deg, #1b1f3a 0 4px, #262b52 4px 8px); cursor: pointer; transition: transform .12s; }
+.pick:hover { transform: translateY(-6px); border-color: var(--gold); }
+.pick.big { width: 90px; height: 150px; border-radius: 8px; flex: none; }
+.rd-livecard { border-color: rgba(242, 209, 75, 0.4); }
+.rd-liverow { display: flex; gap: 12px; align-items: flex-start; }
+.rd-liverow > img { width: 96px; border-radius: 6px; flex: none; border: 1px solid rgba(255,255,255,.12); }
+.rd-liverow > img.rev { transform: rotate(180deg); }
+.rd-liverow > div { flex: 1; min-width: 0; }
+.rd-liverow textarea { width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; padding: 8px; color: var(--text); }
+.rd-livename { font-size: 16px; display: block; margin: 2px 0 6px; }
+.ask { margin-top: 10px; padding: 10px; border-radius: 10px; background: rgba(154, 124, 240, 0.07); border: 1px solid rgba(154, 124, 240, 0.3); }
+.ask-head { font-weight: 700; color: var(--violet); font-size: 13px; margin-bottom: 6px; }
+.ask-kinds { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.ask-free { display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: start; margin: 6px 0; }
+.ask-free textarea { background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line); border-radius: 10px; padding: 8px; color: var(--text); min-width: 0; width: 100%; }
+.ask-clar { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 6px 0; }
+.ask-log { display: grid; gap: 6px; margin-top: 6px; }
+.ask-item { display: flex; gap: 10px; padding: 8px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); font-size: 13px; }
+.ask-item img { width: 44px; border-radius: 4px; flex: none; align-self: flex-start; }
+.ask-item img.rev { transform: rotate(180deg); }
+.ask-item p { margin: 3px 0 0; white-space: pre-line; }
+.ask-for { font-size: 13px; color: var(--muted); margin: 8px 0 -4px; }
+.clar-mini { display: flex; gap: 2px; justify-content: center; margin-top: 3px; }
+.clar-mini img { width: 18px; border-radius: 2px; border: 1px solid rgba(242, 209, 75, 0.5); }
+.clar-mini img.rev { transform: rotate(180deg); }
+.rd-layout figure.active img { outline: 2px solid var(--gold); }
+.rd-grand { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.grand-col { display: grid; gap: 4px; align-content: start; }
+.grand-t { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--gold); text-align: center; min-height: 26px; }
+.rd-layout.rd-astro { grid-template-columns: repeat(4, 1fr); }
+.btn.on-gold { background: var(--gold); color: #1a1400; border-color: var(--gold-deep); }
+body.narrow .rd-grand { grid-template-columns: repeat(3, 1fr); }
+body.narrow .ask-free { grid-template-columns: 1fr; }
+body.narrow .rd-liverow > img { width: 76px; }

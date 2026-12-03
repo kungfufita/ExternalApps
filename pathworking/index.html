@@ -213,16 +213,30 @@
       <!-- READING -->
       <section class="tabpanel" data-tab="reading" role="tabpanel" hidden>
         <p class="lead">A reading with the Rider–Waite deck. Choose a spread and a style, ask your question, then stop the shuffle yourself to draw each card. Readings are saved; add what actually happened later and compare.</p>
+        <div class="space-box" id="rd-space"></div>
+        <label class="field">Tradition for opening and closing<select id="rd-trad"></select></label>
+        <div id="rd-ritual" hidden></div>
         <div id="rd-setup">
           <div class="row2">
             <label class="field">Spread<select id="rd-spread"></select></label>
             <label class="field">Style<select id="rd-style"></select></label>
           </div>
           <p id="rd-spread-desc" class="note"></p>
-          <label class="field">Your question<textarea id="rd-question" rows="2" placeholder="Ask it plainly. Or leave empty for a general reading."></textarea></label>
+          <label class="field">Your question<textarea id="rd-question" rows="2" placeholder="Ask it plainly, once. Or leave empty for a general reading."></textarea></label>
           <div class="row2">
-            <label class="toggle toggle-inline"><input id="rd-reversals" type="checkbox" checked> Allow reversed cards</label>
-            <label class="toggle toggle-inline"><input id="rd-images" type="checkbox" checked> Show card images</label>
+            <label class="field">Draw by
+              <select id="rd-method">
+                <option value="stop">Stopping the shuffle</option>
+                <option value="pick">Choosing a card face-down</option>
+                <option value="random">Letting the deck choose</option>
+              </select>
+            </label>
+            <div class="field">Options
+              <label class="toggle"><input id="rd-live" type="checkbox" checked> Read each card as it is drawn</label>
+              <label class="toggle"><input id="rd-voice" type="checkbox" checked> Voice guidance</label>
+              <label class="toggle"><input id="rd-reversals" type="checkbox" checked> Allow reversed cards</label>
+              <label class="toggle"><input id="rd-images" type="checkbox" checked> Show card images</label>
+            </div>
           </div>
           <button class="btn btn-gold btn-wide" id="rd-begin" type="button">Shuffle the deck</button>
         </div>
@@ -231,10 +245,12 @@
             <div class="rd-deck" id="rd-deck"><img id="rd-face" alt="" draggable="false"><div class="rd-back" id="rd-back"></div></div>
             <div class="rd-prompt"><div id="rd-pos" class="rd-posname"></div><div id="rd-posmean" class="note"></div></div>
           </div>
+          <div id="rd-pick" hidden></div>
           <div class="transport">
             <button class="btn btn-gold btn-wide" id="rd-stop" type="button">✋ Stop here: draw this card</button>
             <button class="btn" id="rd-auto" type="button" title="Draw the remaining cards at random">Draw the rest</button>
           </div>
+          <div id="rd-livebox" hidden></div>
           <div id="rd-drawn" class="rd-drawn"></div>
         </div>
         <div id="rd-result" hidden></div>
@@ -244,9 +260,21 @@
           <div class="field">Accuracy so far<div id="rd-stats" class="hist-version"></div></div>
         </div>
         <div id="rd-list" class="j-list"></div>
+        <details class="prep-sec" data-sec="rd-intuition">
+          <summary><span class="prep-num">☽</span> Developing intuition and the connection <span class="prep-sub">the mechanism, and two tracked exercises</span></summary>
+          <div class="prep-body">
+            <div id="in-teach"></div>
+            <h3 class="jh">Your practice</h3>
+            <div class="j-summary" id="in-stats"></div>
+            <h3 class="jh">Exercise 1 · First impression before meaning</h3>
+            <div id="in-impression"></div>
+            <h3 class="jh">Exercise 2 · Sense the card face down</h3>
+            <div id="in-sense"></div>
+          </div>
+        </details>
         <details class="prep-sec" data-sec="rd-method">
           <summary><span class="prep-num">§</span> How these readings are made <span class="prep-sub">the method and its sources</span></summary>
-          <div class="prep-body" id="rd-method"></div>
+          <div class="prep-body" id="rd-method-note"></div>
         </details>
         <details class="prep-sec" data-sec="rd-ai">
           <summary><span class="prep-num">✦</span> Deeper readings with Claude <span class="prep-sub">optional, needs your own API key</span></summary>
