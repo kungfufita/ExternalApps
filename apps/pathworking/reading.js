@@ -257,3 +257,101 @@ ${interpretationText(blocks)}
 
 Give a reading of about 400 words: read each card in its position, then the cards in relation to each other, then the whole. Be concrete and honest; name tensions; end with one piece of practical advice. Do not claim certainty about the future; speak of tendencies.`;
 }
+
+/* ─── larger spreads ───────────────────────────────────────────────────────── */
+const GRAND_THEMES = [["The querent", "your own state, character and strength in the matter"], ["Home and family", "the domestic sphere and those nearest you"], ["Hopes and fears", "what you wish for and dread, often the same thing"], ["What you expect", "the outcome you are counting on, rightly or wrongly"], ["What you do not expect", "the unlooked-for factor"], ["The near future", "the next weeks"], ["The far future", "the outcome, months ahead"]];
+SPREADS.push(
+  { key: "grand", name: "Grand Spread (21 cards)", group: "Full readings", cards: 21, desc: "The fortune-tellers' great spread: seven themes, three cards each, read across as past, present and future of that theme. The fullest reading the deck gives; allow an hour.",
+    positions: GRAND_THEMES.flatMap(([t, m]) => [["Past", "Present", "Future"].map((w, i) => [`${t} · ${w}`, `${m}: ${["what has been", "what is", "what comes"][i]}.`])]).flat(),
+    columns: 3, themes: GRAND_THEMES.map(t => t[0]) },
+  { key: "astro", name: "Astrological houses (13 cards)", group: "Full readings", cards: 13, desc: "Twelve cards for the twelve houses of life around a significator for the querent: the year, or the whole situation, mapped house by house.",
+    positions: [["Significator", "You, at the centre."], ["1st house", "Self, body, how you meet the world."], ["2nd house", "Money, possessions, what you value."], ["3rd house", "Communication, siblings, short journeys, study."], ["4th house", "Home, family, roots, the end of the matter."], ["5th house", "Creativity, children, romance, pleasure."], ["6th house", "Work, health, service, daily routine."], ["7th house", "Partnership, marriage, open rivals."], ["8th house", "Shared resources, sex, death and rebirth, inheritance."], ["9th house", "Philosophy, travel, higher learning, faith."], ["10th house", "Career, reputation, public standing."], ["11th house", "Friends, groups, hopes, the future."], ["12th house", "The hidden, the unconscious, secret enemies, retreat."]] },
+);
+SPREAD_BY_KEY.grand = SPREADS.find(s => s.key === "grand"); SPREAD_BY_KEY.astro = SPREADS.find(s => s.key === "astro");
+
+/* ─── who is this card, as a person ──────────────────────────────────────── */
+const SUIT_PERSON = { wands: "fiery, energetic, enterprising, often fair or ruddy in the old descriptions; drawn to action, business, sport, leadership", cups: "warm, emotional, artistic or caring, fair in the old descriptions; drawn to love, the arts, healing, hospitality", swords: "quick, articulate, analytical, sometimes sharp, dark in the old descriptions; drawn to law, writing, medicine, argument", pentacles: "practical, steady, patient, dark-complexioned in the old descriptions; drawn to money, land, craft, the body, food, management" };
+const RANK_PERSON = { 11: "a young person, student or child, or a message or new beginning in the suit's matter; sometimes the querent's own youthful side", 12: "a young adult or someone in motion: arriving, leaving, pursuing; or an event coming fast", 13: "a mature woman, or a person of either sex who holds, nurtures and manages the suit's matter; often a mother, partner, boss or mentor", 14: "a mature man, or a person of authority and mastery in the suit's matter; often a father, husband, employer, official or expert" };
+const MAJOR_PERSON = { 0: "not usually a person, but if so: an innocent, a free spirit, someone starting over", 1: "a skilled, persuasive person: a professional, salesman, magician, or someone who makes things happen", 2: "a wise, reserved woman; a keeper of secrets; a counsellor or a mother figure in her silent aspect", 3: "a mother, a pregnant or creative woman, an abundant and generous figure", 4: "a father, boss, official or protector; a man of structure and authority", 5: "a teacher, priest, counsellor, doctor or institution; a conventional adviser", 6: "a lover or a couple; a choice between people", 7: "a driven, victorious person in control of opposing forces; a traveller", 8: "a gentle, strong person who tames by patience; often a woman", 9: "an older mentor, a solitary; a wise guide who withdraws", 10: "no person: fortune itself; or someone whose circumstances turn fast", 11: "a judge, lawyer, mediator; a fair and exacting person", 12: "a person suspended, waiting, sacrificing; a martyr or a visionary", 13: "no person: an ending; occasionally someone who brings radical change", 14: "a healer, a mediator, a moderate and patient person; a guardian", 15: "a tempter, a manipulator, an addict, or someone bound by matter; also the querent's own shadow", 16: "no person: a shock; occasionally a destroyer of false structures", 17: "a hopeful, inspiring young woman or muse; a healer", 18: "a deceiver or a dreamer; a mother in her hidden, anxious aspect; someone confused", 19: "a child, a joyful and open person, a success", 20: "a judge in the final sense; an awakener; someone who calls you to account", 21: "no person: completion; occasionally a cosmopolitan, accomplished figure" };
+export function whoIs(c, ctx = {}) {
+  const pos = ctx.pos ? ` in the position “${ctx.pos}”` : "";
+  if (c.kind === "court") {
+    const self = c.num === 13 || c.num === 14 ? "It can also be you: the part of you that must take this role." : "It can also be a situation arriving, or your own younger self.";
+    const femmasc = c.num === 13 ? "Traditionally a woman, but read the role, not the sex." : c.num === 14 ? "Traditionally a man, but read the role, not the sex." : "";
+    return `${c.name}${pos}: ${RANK_PERSON[c.num]}. By suit, ${SUIT_PERSON[c.suit]}. ${femmasc} ${c.rev ? "Reversed, this person is absent, opposed, immature in the suit's gift, or misusing it." : "Upright, this person is present and acting in character."} ${self} Ask: who in my life is ${c.num >= 13 ? "the steady " + c.suitName.toLowerCase() + "-keeper" : "bringing " + c.suitName.toLowerCase() + " energy"} right now? The first name that comes is usually right.`;
+  }
+  if (c.kind === "major") return `${c.name}${pos}: ${MAJOR_PERSON[c.num]}. ${c.rev ? "Reversed, this figure's influence is withdrawn, distorted or internal." : ""} A trump is first a force and only second a person; if someone comes to mind, they are carrying the force for you.`;
+  return `${c.name}${pos} is not a person but a condition: ${c.rev ? c.reversed : c.upright} If it points to anyone, it is to someone in the ${c.suitName.toLowerCase()} matters of your life (${SUITS[c.suit].realm}), at the stage the number names: ${c.num === 1 ? "a beginning" : c.num <= 3 ? "early and forming" : c.num <= 6 ? "established and in play" : c.num <= 9 ? "tested and maturing" : "complete or ending"}.`;
+}
+
+/* ─── what impact is this card having here ───────────────────────────────── */
+const WEIGHT = { celtic: { 0: "the centre of the whole reading", 1: "the crossing: the force every other card is measured against", 5: "the next thing to arrive", 9: "the outcome: it colours everything before it" }, tree: { 0: "the root in Kether: the spiritual source of the matter", 5: "Tiphareth, the heart: the card everything balances on", 9: "Malkuth: what actually manifests" }, ppf: { 1: "the present: the card you are living now", 2: "the tendency" }, sao: { 1: "the counsel: the hinge of the spread" } };
+export function impactOf(c, i, draws, spread, question = "") {
+  const cards = draws.map(d => ({ ...CARD_BY_ID[d.id], rev: d.rev }));
+  const parts = [];
+  const w = WEIGHT[spread.key]?.[i]; parts.push(w ? `This card sits at ${w}.` : `This card speaks to “${spread.positions[i][0]}”: ${spread.positions[i][1]}`);
+  parts.push(c.kind === "major" ? "As a Major Arcanum it outweighs the cards around it: it names a force, not an event, and it will not be argued with." : c.kind === "court" ? "As a court card its impact comes through a person or a role being played." : c.kind === "ace" ? "As an Ace it is a seed: small now, decisive later." : `As a pip it is a passing condition, strong in proportion to its number (${c.num} of 10).`);
+  const nb = [];
+  if (i > 0) { const d = dignity(cards[i - 1], c); if (d) nb.push(`with ${cards[i - 1].short} before it, the two ${d}`); }
+  if (i < cards.length - 1) { const d = dignity(c, cards[i + 1]); if (d) nb.push(`with ${cards[i + 1].short} after it, the two ${d}`); }
+  if (nb.length) parts.push(nb.join("; ") + ".");
+  if (c.rev) parts.push("Reversed, its impact is felt inwardly, late, or as resistance rather than as an event.");
+  const q = question.toLowerCase();
+  const topic = /money|job|work|career|pay|business|house|home|health|body/.test(q) ? "pentacles" : /love|relationship|partner|marriage|feel|heart|family/.test(q) ? "cups" : /decide|think|study|legal|truth|argue|conflict|move/.test(q) ? "swords" : /start|project|passion|energy|creative|ambition/.test(q) ? "wands" : null;
+  if (topic && c.suit) parts.push(c.suit === topic ? `Its suit matches the matter of your question (${SUITS[topic].realm}): a direct impact.` : `Its suit (${c.suitName}) is not the suit of your question: it bears on the matter from the side, through ${SUITS[c.suit].realm}.`);
+  const same = cards.filter(x => x.suit && x.suit === c.suit).length;
+  if (same >= 3) parts.push(`${same} ${c.suitName} in the spread: this card is part of the reading's dominant current.`);
+  return parts.join(" ");
+}
+
+/* ─── timing, advice, the hidden side ─────────────────────────────────────── */
+export function whenIs(c) {
+  if (c.kind === "major") return `${c.name} is a turning point rather than a date: it comes when its lesson is ready to be met${c.rev ? ", and reversed it is delayed by resistance" : ""}. The old readers gave the trumps no season.`;
+  const season = { wands: "spring, or the fire signs Aries, Leo, Sagittarius", cups: "summer, or the water signs Cancer, Scorpio, Pisces", swords: "autumn, or the air signs Libra, Aquarius, Gemini", pentacles: "winter, or the earth signs Capricorn, Taurus, Virgo" }[c.suit];
+  const speed = { wands: "days to a few weeks", swords: "weeks", cups: "weeks to months", pentacles: "months to a year" }[c.suit];
+  return `${c.name}: by suit, ${speed}; by season, ${season}${c.kind === "pip" ? `; by number, about ${c.num} units of that measure` : ""}. ${c.rev ? "Reversed, slower than that, or not until something inward shifts." : ""} These are conventions the readers used, not laws; the cards describe conditions better than calendars.`;
+}
+export function adviceOf(c, pos) {
+  const base = c.rev ? `The reversed ${c.name} asks you to notice where this energy is blocked or overdone and to ease it: ${c.reversed.toLowerCase()}` : `The ${c.name} asks you to lean into what it names: ${c.upright.toLowerCase()}`;
+  const by = c.kind === "major" ? " Do not try to manage this one; cooperate with it." : c.kind === "court" ? " Either become this figure for a while, or seek them out." : c.suit === "wands" ? " Act." : c.suit === "cups" ? " Feel it fully before deciding." : c.suit === "swords" ? " Name the truth plainly, first to yourself." : " Do the small practical thing today.";
+  return `${base}${by}${pos ? ` In the position “${pos}” this is the counsel for that part of the matter.` : ""}`;
+}
+export function hiddenIn(c) {
+  if (c.kind === "major") return c.secret;
+  const shadow = c.rev ? c.upright : c.reversed;
+  return `Every pip carries its opposite. Behind the ${c.name}${c.rev ? " reversed" : ""} lies its other face: ${shadow.toLowerCase()} In the Rider–Waite picture, look at what the figure is not looking at; that is usually where the hidden thing is.`;
+}
+
+/* ─── a clarifier read against the card it clarifies ─────────────────────── */
+export function clarify(target, clar, question = "") {
+  const d = dignity(target, clar);
+  const rel = clar.kind === "major" ? "A trump as clarifier: the answer is larger than the card it clarifies, and final." : d ? `The two ${d}.` : "";
+  const sense = clar.rev ? `${clar.name} reversed clarifies by what is held back: ${clar.reversed}` : `${clar.name} clarifies: ${clar.upright}`;
+  return `${question ? `To “${question}”: ` : ""}${sense} ${rel} Read it as a sentence: ${target.short}${target.rev ? " reversed" : ""}, because of / by way of ${clar.short}${clar.rev ? " reversed" : ""}.`;
+}
+
+/* ─── route a free question about a card or the reading ─────────────────── */
+export function answerAbout(q, c, i, draws, spread, question) {
+  const t = (q || "").toLowerCase();
+  if (!c) {
+    const cards = draws.map(d => ({ ...CARD_BY_ID[d.id], rev: d.rev }));
+    const people = cards.filter(x => x.kind === "court");
+    if (/who/.test(t)) return people.length ? people.map((p, k) => whoIs(p, { pos: spread.positions[draws.findIndex(d => d.id === p.id)][0] })).join("\n\n") : "No court cards: the reading is about conditions and your own choices more than about other people. The trumps, if any, are forces rather than persons.";
+    if (/when|how long|time/.test(t)) return cards.map((x, k) => `${spread.positions[k][0]}: ${whenIs(x)}`).join("\n\n");
+    if (/should|what (do|can|must) i|advice|advise/.test(t)) { const last = cards[cards.length - 1]; return `Taking the spread as counsel: ${cards.map((x, k) => adviceOf(x, spread.positions[k][0])).join(" ")}`; }
+    return "Ask about one card for a precise answer: who it is, what impact it has, when, what it asks, what is hidden in it. For a question the spread does not cover, draw a clarifier and let the deck answer, or choose a card you feel drawn to.";
+  }
+  const pos = spread.positions[i][0];
+  if (/who|person|someone|man|woman|he |she /.test(t)) return whoIs(c, { pos });
+  if (/impact|affect|effect|influenc|why is it|role|weigh|matter/.test(t)) return impactOf(c, i, draws, spread, question);
+  if (/when|how long|time|soon|date/.test(t)) return whenIs(c);
+  if (/should|what (do|can|must) i|advice|advise|how do i|what to do/.test(t)) return adviceOf(c, pos);
+  if (/hidden|secret|reversed|shadow|really mean|behind|underneath/.test(t)) return hiddenIn(c);
+  if (/mean|what is|explain|tell me/.test(t)) return `${c.name}${c.rev ? " reversed" : ""} in “${pos}” (${spread.positions[i][1]}): ${c.rev ? c.reversed : c.upright} ${impactOf(c, i, draws, spread, question)}`;
+  return `The question does not fit a pattern the engine knows. Here is the card every way at once. Meaning: ${c.rev ? c.reversed : c.upright} Impact: ${impactOf(c, i, draws, spread, question)} Counsel: ${adviceOf(c, pos)} If this does not answer it, draw a clarifier for this card with your question in mind.`;
+}
+export const ASK_KINDS = [["who", "Who is this?"], ["impact", "What impact is it having?"], ["when", "When?"], ["advice", "What does it ask of me?"], ["hidden", "What is hidden in it?"], ["free", "Ask in your own words"]];
+export function askKind(kind, c, i, draws, spread, question) {
+  const pos = spread.positions[i][0];
+  return kind === "who" ? whoIs(c, { pos }) : kind === "impact" ? impactOf(c, i, draws, spread, question) : kind === "when" ? whenIs(c) : kind === "advice" ? adviceOf(c, pos) : hiddenIn(c);
+}

@@ -12,7 +12,8 @@ import { MAJORS, MAJOR_BY_PATH, SUITS, buildMinors, TAROT_USES, TAROT_SECRET, TA
 import { APP_VERSION, CHANGELOG, TYPE_LABELS } from "./changelog.js";
 import { speech, phonetic, sayBtn, PRONOUNCE } from "./speech.js";
 import { MP_SOURCES, MP_CENTRES, MP_INTRO, buildMiddlePillar, mpNeeds, MP_PSEUDO_PATH } from "./middlepillar.js";
-import { DECK, CARD_BY_ID, cardImage, SPREADS, SPREAD_BY_KEY, STYLES, STYLE_BY_KEY, interpret, interpretationText, aiPrompt } from "./reading.js";
+import { DECK, CARD_BY_ID, cardImage, SPREADS, SPREAD_BY_KEY, STYLES, STYLE_BY_KEY, interpret, interpretationText, aiPrompt, impactOf, clarify, answerAbout, askKind, ASK_KINDS } from "./reading.js";
+import { TRADITIONS, opening, closing, INTUITION } from "./ritual.js";
 import { dictation, micFor } from "./dictate.js";
 const REDUCED_MOTION = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /* a journal/guide "path" is a path number, or "mp" for the Middle Pillar exercise */
@@ -24,6 +25,10 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const ord = n => { const r = n % 100, u = n % 10; return n + (r >= 11 && r <= 13 ? "th" : u === 1 ? "st" : u === 2 ? "nd" : u === 3 ? "rd" : "th"); };
 const fmt = s => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nowLocal = () => { const d = new Date(); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
+const fmtDate = iso => { try { return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } };
+const fmtDay = iso => { try { return new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }); } catch { return iso; } };
 const store = {
   get(k, d) { try { const v = localStorage.getItem("pw:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem("pw:" + k, JSON.stringify(v)); } catch { /* private mode */ } },
@@ -565,45 +570,74 @@ renderTarotGrid();
 const RKEY = "readings";
 const readingsAll = () => store.get(RKEY, []);
 const readingsSave = l => store.set(RKEY, l);
-const rdSpread = $("#rd-spread"), rdStyle = $("#rd-style"), rdQ = $("#rd-question");
+const rdSpread = $("#rd-spread"), rdStyle = $("#rd-style"), rdQ = $("#rd-question"), rdMethod = $("#rd-method");
+const rdVoiceOn = () => $("#rd-voice").checked;
+const rdSay = t => { if (rdVoiceOn()) speech.read(t); };
 {
   let group = "";
   for (const s of SPREADS) { if (s.group !== group) { group = s.group; const og = document.createElement("optgroup"); og.label = group; rdSpread.appendChild(og); } const o = document.createElement("option"); o.value = s.key; o.textContent = `${s.name} · ${s.cards} card${s.cards > 1 ? "s" : ""}`; rdSpread.lastElementChild.appendChild(o); }
   for (const s of STYLES) { const o = document.createElement("option"); o.value = s.key; o.textContent = s.name; rdStyle.appendChild(o); }
   for (const s of SPREADS) { const o = document.createElement("option"); o.value = s.key; o.textContent = s.name; $("#rd-filter").appendChild(o); }
-  rdSpread.value = store.get("rdSpread", "ppf"); rdStyle.value = store.get("rdStyle", "classical");
+  rdSpread.value = store.get("rdSpread", "ppf"); rdStyle.value = store.get("rdStyle", "classical"); rdMethod.value = store.get("rdMethod", "stop");
   $("#rd-reversals").checked = store.get("rdRev", true); $("#rd-images").checked = store.get("rdImg", true);
+  $("#rd-live").checked = store.get("rdLive", true); $("#rd-voice").checked = store.get("rdVoice", true);
   const desc = () => { const s = SPREAD_BY_KEY[rdSpread.value]; $("#rd-spread-desc").textContent = `${s.desc} Positions: ${s.positions.map(p => p[0]).join(" · ")}.`; };
   rdSpread.addEventListener("change", () => { store.set("rdSpread", rdSpread.value); desc(); });
   rdStyle.addEventListener("change", () => store.set("rdStyle", rdStyle.value));
+  rdMethod.addEventListener("change", () => store.set("rdMethod", rdMethod.value));
   $("#rd-reversals").addEventListener("change", e => store.set("rdRev", e.target.checked));
+  $("#rd-live").addEventListener("change", e => store.set("rdLive", e.target.checked));
+  $("#rd-voice").addEventListener("change", e => { store.set("rdVoice", e.target.checked); if (!e.target.checked) speech.stop(); });
   $("#rd-images").addEventListener("change", e => { store.set("rdImg", e.target.checked); document.body.classList.toggle("no-card-images", !e.target.checked); });
   document.body.classList.toggle("no-card-images", !$("#rd-images").checked);
   desc();
-  $("#rd-method").innerHTML = `<p class="prep-intro">The app reads on this device, without any service. For each card it combines the traditional meaning (upright or reversed), the meaning of its position in the spread, and the framing of the chosen style; then it reads the neighbouring cards against each other by the Golden Dawn's elemental dignities, and the whole by the readers' old rules of thumb: how many Major Arcana (fate versus everyday), which suit dominates (what the question is really about), how many court cards (other people), how many reversals (blocked or inward energy), repeated numbers, and a few famous pairings.</p>
-    <p>The styles are five schools of reading: <strong>Classical</strong> (A. E. Waite's Pictorial Key and Eden Gray), <strong>Psychological</strong> (Rachel Pollack's 78 Degrees of Wisdom and Mary K. Greer's 21 Ways), <strong>Qabalistic</strong> (the Golden Dawn's Book T and Crowley's Book of Thoth: trumps as paths, pips as Sephiroth in the Worlds), <strong>Fortune-telling</strong> (the Romani and Etteilla tradition: events, people, timing) and <strong>Counsel</strong> (every card turned into advice). The wording is the app's own, in the manner of each school; none is quoted.</p>
-    <p><strong>Stopping the shuffle.</strong> The deck is shuffled at random, then the cards pass under your hand. When you stop, the card under your hand at that instant is drawn. Whether it is reversed is decided at the same instant. The old readers held that the querent's hand, not the reader's, must cut the deck; this is the same principle.</p>
-    <p><strong>Comparing with what happened.</strong> Every reading is saved. Afterwards, write in what actually transpired, by voice or by hand, and mark each position as borne out, partly, or not. The app keeps a running accuracy, overall and by spread and style, so that over months you learn which spreads and which styles speak truly for you.</p>
+  $("#rd-method-note").innerHTML = `<p class="prep-intro">The app reads on this device, without any service. For each card it combines the traditional meaning (upright or reversed), the meaning of its position in the spread, and the framing of the chosen style; then it reads the neighbouring cards against each other by the Golden Dawn's elemental dignities, and the whole by the readers' old rules of thumb: how many Major Arcana (fate versus everyday), which suit dominates (what the question is really about), how many court cards (other people), how many reversals (blocked or inward energy), repeated numbers, and a few famous pairings.</p>
+    <p>The styles are five schools of reading: <strong>Classical</strong> (A. E. Waite's Pictorial Key and Eden Gray), <strong>Psychological</strong> (Rachel Pollack's 78 Degrees of Wisdom and Mary K. Greer's 21 Ways), <strong>Qabalistic</strong> (the Golden Dawn's Book T and Crowley's Book of Thoth), <strong>Fortune-telling</strong> (the Romani and Etteilla tradition: events, people, timing) and <strong>Counsel</strong> (every card turned into advice). The wording is the app's own, in the manner of each school; none is quoted.</p>
+    <p><strong>Three ways to draw.</strong> Stop the shuffle: the cards pass under your hand and the one there when you stop is drawn. Choose face-down: the deck is spread face-down and you take the card you are drawn to. Let the deck choose: the next card falls at random. Reversal is decided at the instant of the draw. The old readers held that the querent's hand, not the reader's, must cut; the first two methods keep that principle.</p>
+    <p><strong>Asking about a card.</strong> Any drawn card can be asked who it is, what impact it is having here, when, what it asks of you, what is hidden in it, or anything in your own words; the engine answers from the card, its position, its neighbours and your question. When words are not enough, draw a clarifier for that card and let the deck answer, or choose one face-down.</p>
+    <p><strong>Comparing with what happened.</strong> Every reading is saved with its questions and clarifiers. Afterwards, write in what transpired and mark each position borne out, partly, or not. The app keeps a running accuracy, overall and by spread and style.</p>
     <p class="note">Card images: the 1909 Rider–Waite–Smith deck drawn by Pamela Colman Smith, in the public domain.</p>`;
 }
 
+/* ─── the space: opened or not ─── */
+function spaceState() {
+  const t = store.get("spaceOpen", null); const box = $("#rd-space");
+  if (t && Date.now() - new Date(t).getTime() < 6 * 3600e3) box.innerHTML = `<span class="ok">✓</span> The space was opened at ${new Date(t).toLocaleTimeString([], { timeStyle: "short" })}. <button class="btn btn-sm" type="button" id="rd-close-space">Close the space</button>`;
+  else { if (t) store.set("spaceOpen", null); box.innerHTML = `<span class="dim">○</span> The space is not opened. <button class="btn btn-sm btn-gold" type="button" id="rd-open-space">Open the space (guided)</button> <span class="note">ground, cleanse, call protection, set the intention</span>`; }
+  $("#rd-open-space")?.addEventListener("click", () => ritualRun("open"));
+  $("#rd-close-space")?.addEventListener("click", () => ritualRun("close"));
+}
+
 /* ─── the shuffle and draw ─── */
-let rd = null; // { spread, style, question, rev, deck, idx, draws, timer }
+let rd = null; // { spread, style, question, rev, deck, idx, draws, clar, qa, timer, method, live }
 function rdBegin() {
   const spread = SPREAD_BY_KEY[rdSpread.value];
   const deck = DECK.map(c => c.id);
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  rd = { spread, style: STYLE_BY_KEY[rdStyle.value], question: rdQ.value.trim(), rev: $("#rd-reversals").checked, deck, idx: 0, draws: [], timer: null, started: new Date().toISOString() };
-  $("#rd-setup").hidden = true; $("#rd-result").hidden = true; $("#rd-draw").hidden = false;
+  rd = { spread, style: STYLE_BY_KEY[rdStyle.value], question: rdQ.value.trim(), rev: $("#rd-reversals").checked, deck, idx: 0, draws: [], clar: [], qa: [], timer: null, started: new Date().toISOString(), method: rdMethod.value, live: $("#rd-live").checked };
+  if (!store.get("spaceOpen", null)) toast("The space is not opened. You can still read; opening first is better.");
+  $("#rd-setup").hidden = true; $("#rd-result").hidden = true; $("#rd-draw").hidden = false; $("#rd-livebox").hidden = true;
   $("#rd-drawn").innerHTML = "";
-  if (spread.key === "tree") { setMode("reading"); scene.clearLit(); }
-  rdPrompt(); rdSpin();
+  scene.clearLit();
+  rdSay(`${spread.name}. ${spread.positions[0][0]}.`);
+  rdNext();
 }
 function rdPrompt() {
   const i = rd.draws.length, [name, mean] = rd.spread.positions[i];
   $("#rd-pos").textContent = `${i + 1} of ${rd.spread.cards} · ${name}`; $("#rd-posmean").textContent = mean;
-  setHud(`${esc(rd.spread.name)}`, `${esc(name)} · stop the shuffle to draw`);
+  setHud(`${esc(rd.spread.name)}`, `${esc(name)} · ${rd.method === "stop" ? "stop the shuffle to draw" : rd.method === "pick" ? "choose a card" : "the deck chooses"}`);
   if (rd.spread.seph) scene.setLit([rd.spread.seph[i]], []);
+}
+/* present the next position according to the draw method */
+function rdNext() {
+  if (!rd) return;
+  if (rd.draws.length >= rd.spread.cards) { rdFinish(); return; }
+  rdPrompt();
+  $("#rd-livebox").hidden = true;
+  $("#rd-deck").hidden = rd.method === "pick"; $("#rd-pick").hidden = rd.method !== "pick"; $("#rd-stop").hidden = rd.method !== "stop";
+  if (rd.method === "stop") rdSpin();
+  else if (rd.method === "pick") rdPickGrid($("#rd-pick"), rd.deck.length, k => rdDraw(k, false));
+  else { clearInterval(rd.timer); setTimeout(() => rdDraw(Math.floor(Math.random() * rd.deck.length), false), 400); }
 }
 function rdSpin() {
   clearInterval(rd.timer);
@@ -611,52 +645,130 @@ function rdSpin() {
   const tick = () => { rd.idx = (rd.idx + 1) % rd.deck.length; face.src = CARD_BY_ID[rd.deck[rd.idx]].img; back.style.transform = `rotate(${(Math.random() - 0.5) * 6}deg)`; };
   tick(); rd.timer = setInterval(tick, REDUCED_MOTION ? 140 : 70);
 }
-function rdStop(auto = false) {
+function rdPickGrid(el, n, onPick) {
+  el.innerHTML = `<div class="note">Pass your hand over the deck and take the card you are drawn to.</div><div class="pick-grid">${Array.from({ length: n }, (_, k) => `<button type="button" class="pick" data-k="${k}" aria-label="Face-down card ${k + 1}"></button>`).join("")}</div>`;
+  $$(".pick", el).forEach(b => b.addEventListener("click", () => onPick(+b.dataset.k)));
+}
+function rdDraw(k, auto) {
   if (!rd) return;
   clearInterval(rd.timer);
-  const id = rd.deck.splice(rd.idx, 1)[0]; rd.idx = rd.idx % Math.max(1, rd.deck.length);
+  const id = rd.deck.splice(k, 1)[0]; rd.idx = Math.min(rd.idx, Math.max(0, rd.deck.length - 1));
   const rev = rd.rev && Math.random() < 0.5;
   rd.draws.push({ id, rev });
   const c = CARD_BY_ID[id], i = rd.draws.length - 1;
   const d = document.createElement("div"); d.className = "rd-card" + (rev ? " rev" : ""); d.dataset.say = c.name + (rev ? " reversed" : "");
   d.innerHTML = `<img src="${c.img}" alt="${esc(c.name)}"><div class="rd-cap"><b>${esc(rd.spread.positions[i][0])}</b><br>${esc(c.name)}${rev ? " · reversed" : ""}</div>`;
   $("#rd-drawn").appendChild(d);
-  if (!auto) speech.read(`${rd.spread.positions[i][0]}: ${c.name}${rev ? ", reversed" : ""}`);
-  if (rd.draws.length < rd.spread.cards) { rdPrompt(); if (!auto) rdSpin(); }
-  else rdFinish();
+  if (auto || !rd.live) { if (!auto) rdSay(`${rd.spread.positions[i][0]}: ${c.name}${rev ? ", reversed" : ""}`); rdNext(); return; }
+  rdLive(i);
+}
+function rdStop() { if (rd && rd.method === "stop") rdDraw(rd.idx, false); }
+/* read the card just drawn, in its position, and offer questions and clarifiers before going on */
+function rdLive(i) {
+  const d = rd.draws[i], c = { ...CARD_BY_ID[d.id], rev: d.rev };
+  const blocks = interpret({ spreadKey: rd.spread.key, styleKey: rd.style.key, question: rd.question, draws: rd.draws });
+  const block = blocks.find(b => b.card && blocks.indexOf(b) === i + 1);
+  const prev = i > 0 ? { ...CARD_BY_ID[rd.draws[i - 1].id], rev: rd.draws[i - 1].rev } : null;
+  const box = $("#rd-livebox"); box.hidden = false;
+  const last = rd.draws.length >= rd.spread.cards;
+  box.innerHTML = `<div class="card rd-livecard">
+    <div class="rd-liverow"><img src="${c.img}" alt="${esc(c.name)}" class="${c.rev ? "rev" : ""}"><div><div class="rd-pos">${esc(rd.spread.positions[i][0])}</div><strong class="rd-livename">${esc(c.name)}${c.rev ? " · reversed" : ""}</strong><p>${esc(block.p)}</p>${prev ? `<p class="note">${esc(impactOf(c, i, rd.draws, rd.spread, rd.question).split(". ").slice(2, 4).join(". "))}</p>` : ""}</div></div>
+    <div id="rd-askhost"></div>
+    <div class="transport"><button class="btn btn-gold btn-wide" type="button" id="rd-go">${last ? "Finish the reading" : "Next card ▶"}</button></div>
+  </div>`;
+  askPanel($("#rd-askhost", box), { i, draws: rd.draws, spread: rd.spread, question: rd.question, clar: rd.clar, qa: rd.qa, deckLeft: rd.deck });
+  rdSay(`${rd.spread.positions[i][0]}: ${c.name}${c.rev ? ", reversed" : ""}. ${block.p}`);
+  $("#rd-go", box).addEventListener("click", () => { speech.stop(); rdNext(); });
+  box.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 function rdFinish() {
   clearInterval(rd.timer);
   const blocks = interpret({ spreadKey: rd.spread.key, styleKey: rd.style.key, question: rd.question, draws: rd.draws });
-  const r = { id: uid(), date: rd.started.slice(0, 16), spread: rd.spread.key, style: rd.style.key, question: rd.question, reversals: rd.rev, draws: rd.draws, text: interpretationText(blocks), ai: "", outcomes: [], verdicts: {}, notes: "" };
+  const r = { id: uid(), date: rd.started.slice(0, 16), spread: rd.spread.key, style: rd.style.key, question: rd.question, reversals: rd.rev, method: rd.method, draws: rd.draws, clar: rd.clar, qa: rd.qa, text: interpretationText(blocks), ai: "", outcomes: [], verdicts: {}, notes: "" };
   const list = readingsAll(); list.push(r); readingsSave(list);
   $("#rd-draw").hidden = true; $("#rd-setup").hidden = false;
   rdShow(r); rdList(); rd = null;
+  const whole = blocks.find(b => b.h === "Reading the whole"); if (whole) rdSay(`Reading the whole. ${whole.p}`);
   toast("Reading saved on this device");
 }
 $("#rd-begin").addEventListener("click", rdBegin);
-$("#rd-stop").addEventListener("click", () => rdStop(false));
-$("#rd-auto").addEventListener("click", () => { while (rd && rd.draws.length < rd.spread.cards) rdStop(true); });
+$("#rd-stop").addEventListener("click", rdStop);
+$("#rd-auto").addEventListener("click", () => { if (!rd) return; $("#rd-livebox").hidden = true; while (rd && rd.draws.length < rd.spread.cards) rdDraw(Math.floor(Math.random() * rd.deck.length), true); });
 
-/* ─── showing a reading, with outcomes and verdicts ─── */
+/* ─── the ask panel: questions about a card, answered by the engine or a clarifier ─── */
+function askPanel(host, ctx) {
+  const { i, draws, spread, question, clar, qa, deckLeft, onChange } = ctx;
+  const c = { ...CARD_BY_ID[draws[i].id], rev: draws[i].rev };
+  const mine = clar.filter(x => x.for === i), myQa = qa.filter(x => x.for === i);
+  host.innerHTML = `<div class="ask">
+    <div class="ask-head">Ask about this card <span class="note">· the engine answers from the card, its place and its neighbours; or let the deck answer</span></div>
+    <div class="ask-kinds">${ASK_KINDS.map(([k, l]) => `<button type="button" class="btn btn-sm" data-ask="${k}">${l}</button>`).join("")}</div>
+    <div class="ask-free" hidden><textarea rows="2" placeholder="e.g. Is this card about my sister? Why is it reversed here?"></textarea><button class="btn btn-sm btn-gold" type="button" data-ask-go>Answer</button>${store.get("anthropicKey", "") ? `<button class="btn btn-sm" type="button" data-ask-ai>✦ Ask Claude</button>` : ""}</div>
+    <div class="ask-clar"><span class="note">Let a card clarify:</span><button class="btn btn-sm" type="button" data-clar="random">Deck chooses</button><button class="btn btn-sm" type="button" data-clar="pick">Choose face-down</button></div>
+    <div class="ask-pick" hidden></div>
+    <div class="ask-log">${mine.map(x => `<div class="ask-item clar"><img src="${CARD_BY_ID[x.id].img}" alt="" class="${x.rev ? "rev" : ""}"><div><b>Clarifier: ${esc(CARD_BY_ID[x.id].name)}${x.rev ? " reversed" : ""}</b>${x.q ? `<div class="note">“${esc(x.q)}”</div>` : ""}<p>${esc(x.a)}</p></div></div>`).join("")}${myQa.map(x => `<div class="ask-item"><div><b>${esc(x.q)}</b><p>${esc(x.a)}</p></div></div>`).join("")}</div>
+  </div>`;
+  const free = $(".ask-free", host), ta = $("textarea", free); micFor(ta);
+  const log = (q, a) => { qa.push({ for: i, q, a }); onChange?.(); askPanel(host, ctx); rdSay(a); };
+  $$("[data-ask]", host).forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.ask;
+    if (k === "free") { free.hidden = !free.hidden; if (!free.hidden) ta.focus(); return; }
+    log(ASK_KINDS.find(x => x[0] === k)?.[1] || b.textContent, askKind(k, c, i, draws, spread, question));
+  }));
+  $("[data-ask-go]", host).addEventListener("click", () => { const q = ta.value.trim(); if (!q) return; dictation.stop(); log(q, answerAbout(q, c, i, draws, spread, question)); });
+  $("[data-ask-ai]", host)?.addEventListener("click", async () => {
+    const q = ta.value.trim() || "Tell me more about this card in this position."; dictation.stop();
+    const ctxText = `Spread: ${spread.name}. Question: ${question || "(none)"}.\nCards:\n${draws.map((d, k) => `${k + 1}. ${spread.positions[k][0]}: ${CARD_BY_ID[d.id].name}${d.rev ? " reversed" : ""}`).join("\n")}\nThe card being asked about: #${i + 1}, ${c.name}${c.rev ? " reversed" : ""} in "${spread.positions[i][0]}".\nQuerent's question about it: ${q}\nAnswer in about 150 words, concretely, as an experienced reader would; speak of tendencies, not certainties.`;
+    const a = await askClaude(ctxText); log(q, a);
+  });
+  $$("[data-clar]", host).forEach(b => b.addEventListener("click", () => {
+    const q = ta.value.trim();
+    const take = k => { const id = deckLeft.splice(k, 1)[0]; const rev = $("#rd-reversals").checked && Math.random() < 0.5; const cl = { ...CARD_BY_ID[id], rev }; const a = clarify(c, cl, q); clar.push({ for: i, id, rev, q, a }); onChange?.(); askPanel(host, ctx); rdSay(`Clarifier: ${cl.name}${rev ? ", reversed" : ""}. ${a}`); };
+    if (b.dataset.clar === "random") take(Math.floor(Math.random() * deckLeft.length));
+    else { const pk = $(".ask-pick", host); pk.hidden = false; rdPickGrid(pk, Math.min(deckLeft.length, 40), k => take(k)); pk.scrollIntoView({ block: "nearest" }); }
+  }));
+}
+async function askClaude(prompt) {
+  const key = store.get("anthropicKey", ""); if (!key) return "No API key saved.";
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST", headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: "claude-opus-5-5", max_tokens: 2000, fallbacks: "default", output_config: { effort: "medium" }, system: "You are a thoughtful, honest tarot reader. You never claim certainty about the future.", messages: [{ role: "user", content: prompt }] }) });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+    if (data.stop_reason === "refusal") throw new Error("Claude declined this request.");
+    return (data.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim() || "Empty reply.";
+  } catch (e) { return `Could not reach Claude: ${e.message}`; }
+}
+
+/* ─── showing a saved reading, with asking, clarifiers, outcomes and verdicts ─── */
 const VERDICTS = [["yes", "borne out"], ["partly", "partly"], ["no", "not borne out"]];
 function rdAccuracy(list) {
   let yes = 0, partly = 0, no = 0;
   for (const r of list) for (const v of Object.values(r.verdicts || {})) { if (v === "yes") yes++; else if (v === "partly") partly++; else if (v === "no") no++; }
   const n = yes + partly + no; return { n, yes, partly, no, score: n ? Math.round(((yes + partly * 0.5) / n) * 100) : null };
 }
-function rdShow(r) {
+function rdShow(r, openAsk = null) {
   const spread = SPREAD_BY_KEY[r.spread], style = STYLE_BY_KEY[r.style];
+  r.clar = r.clar || []; r.qa = r.qa || [];
   const blocks = interpret({ spreadKey: r.spread, styleKey: r.style, question: r.question, draws: r.draws });
   const box = $("#rd-result"); box.hidden = false;
   const acc = rdAccuracy([r]);
+  const used = new Set([...r.draws.map(d => d.id), ...r.clar.map(x => x.id)]);
+  const deckLeft = DECK.map(c => c.id).filter(id => !used.has(id));
+  for (let i = deckLeft.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deckLeft[i], deckLeft[j]] = [deckLeft[j], deckLeft[i]]; }
+  const grand = spread.key === "grand";
+  const figs = r.draws.map((d, i) => { const c = CARD_BY_ID[d.id]; const cl = r.clar.filter(x => x.for === i); return `<figure class="rd-card${d.rev ? " rev" : ""}" data-say="${esc(c.name)}${d.rev ? " reversed" : ""}" data-i="${i}"><img src="${c.img}" alt="${esc(c.name)}" loading="lazy"><figcaption><b>${i + 1} · ${esc(spread.positions[i][0])}</b><br>${esc(c.name)}${d.rev ? " · reversed" : ""}${cl.length ? `<div class="clar-mini">${cl.map(x => `<img src="${CARD_BY_ID[x.id].img}" alt="clarifier" class="${x.rev ? "rev" : ""}" title="Clarifier: ${esc(CARD_BY_ID[x.id].name)}">`).join("")}</div>` : ""}</figcaption></figure>`; });
+  const layout = grand ? spread.themes.map((t, ti) => `<div class="grand-col"><div class="grand-t">${esc(t)}</div>${figs.slice(ti * 3, ti * 3 + 3).join("")}</div>`).join("") : figs.join("");
   box.innerHTML = `<div class="card rd-view">
     <button class="close" type="button" aria-label="Close">×</button>
-    <div class="title"><span class="name">${esc(spread.name)}</span><span class="meta">${esc(style.name)} · ${fmtDate(r.date)}</span></div>
+    <div class="title"><span class="name">${esc(spread.name)}</span><span class="meta">${esc(style.name)} · ${fmtDate(r.date)}${r.method ? ` · drawn by ${({ stop: "stopping the shuffle", pick: "choosing face-down", random: "the deck" })[r.method]}` : ""}</span></div>
     ${r.question ? `<p class="rd-q">“${esc(r.question)}”</p>` : ""}
-    <div class="rd-layout rd-${spread.key}">${r.draws.map((d, i) => { const c = CARD_BY_ID[d.id]; return `<figure class="rd-card${d.rev ? " rev" : ""}" data-say="${esc(c.name)}${d.rev ? " reversed" : ""}" data-i="${i}"><img src="${c.img}" alt="${esc(c.name)}" loading="lazy"><figcaption><b>${i + 1} · ${esc(spread.positions[i][0])}</b><br>${esc(c.name)}${d.rev ? " · reversed" : ""}</figcaption></figure>`; }).join("")}</div>
-    <div class="transport"><button class="btn btn-sm" type="button" id="rd-read">🔊 Read the reading</button>${store.get("anthropicKey", "") ? `<button class="btn btn-sm" type="button" id="rd-ai">✦ Deeper reading with Claude</button>` : ""}<button class="btn btn-sm" type="button" id="rd-export">⇩ Text</button><button class="btn btn-sm btn-danger" type="button" id="rd-delete">Delete</button></div>
+    <div class="rd-layout rd-${spread.key}${grand ? " rd-grand" : ""}">${layout}</div>
+    <p class="note">Tap a card to ask about it: who it is, what impact it has, when, what it asks, what is hidden; or draw a clarifier for it.</p>
+    <div id="rd-askhost2"></div>
+    <div class="transport"><button class="btn btn-sm" type="button" id="rd-read">🔊 Read the reading</button><button class="btn btn-sm" type="button" id="rd-askall">Ask the reading</button>${store.get("anthropicKey", "") ? `<button class="btn btn-sm" type="button" id="rd-ai">✦ Deeper reading</button>` : ""}<button class="btn btn-sm" type="button" id="rd-export">⇩ Text</button><button class="btn btn-sm btn-danger" type="button" id="rd-delete">Delete</button></div>
     <div class="rd-text">${blocks.map(b => b.card ? `<div class="rd-block"><div class="rd-bh"><span class="rd-pos">${esc(b.pos)}</span> <strong>${esc(b.card.name)}${b.card.rev ? " (reversed)" : ""}</strong><span class="note"> · ${esc(b.posMeaning)}</span></div><p>${esc(b.p)}</p><div class="rd-verdict" data-pos="${blocks.indexOf(b)}">${VERDICTS.map(([k, l]) => `<button type="button" class="r-state ${r.verdicts?.[blocks.indexOf(b)] === k ? "on " + (k === "yes" ? "better" : k === "partly" ? "same" : "worse") : ""}" data-v="${k}">${l}</button>`).join("")}</div></div>` : `<div class="rd-block"><div class="rd-bh"><strong>${esc(b.h)}</strong></div><p>${esc(b.p)}</p></div>`).join("")}</div>
+    ${r.qa.length || r.clar.length ? `<h3 class="jh">Questions and clarifiers</h3><div class="ask-log">${r.clar.map(x => `<div class="ask-item clar"><img src="${CARD_BY_ID[x.id].img}" alt="" class="${x.rev ? "rev" : ""}"><div><b>For ${esc(spread.positions[x.for][0])}: ${esc(CARD_BY_ID[x.id].name)}${x.rev ? " reversed" : ""}</b>${x.q ? `<div class="note">“${esc(x.q)}”</div>` : ""}<p>${esc(x.a)}</p></div></div>`).join("")}${r.qa.map(x => `<div class="ask-item"><div><b>${x.for == null ? "The reading" : esc(spread.positions[x.for][0])}: ${esc(x.q)}</b><p>${esc(x.a)}</p></div></div>`).join("")}</div>` : ""}
     <div id="rd-ai-out" class="secret" ${r.ai ? "" : "hidden"}><strong>Deeper reading (Claude)</strong><p>${esc(r.ai || "")}</p></div>
     <h3 class="jh">What actually happened <span class="sub">add entries as life unfolds; then mark each position above</span></h3>
     <div class="effects">${(r.outcomes || []).map((o, i) => `<div class="effect"><span class="ef-date">${fmtDay(o.date)}</span><span class="ef-text">${esc(o.text)}</span><button type="button" class="ef-del" data-i="${i}" aria-label="Remove">×</button></div>`).join("") || `<p class="note">Nothing recorded yet.</p>`}</div>
@@ -665,7 +777,27 @@ function rdShow(r) {
     <div class="note">Accuracy of this reading: ${acc.n ? `${acc.score}% over ${acc.n} position${acc.n === 1 ? "" : "s"} marked` : "not yet marked"}</div>
   </div>`;
   micFor($("#rd-otext", box)); micFor($("#rd-notes", box));
+  const persistShow = () => { rdPersist(r); };
   $(".close", box).addEventListener("click", () => { box.hidden = true; scene.clearLit(); });
+  $$(".rd-layout .rd-card", box).forEach(f => f.addEventListener("click", () => {
+    const i = +f.dataset.i, c = CARD_BY_ID[r.draws[i].id];
+    if (c.kind === "major") scene.setLit([PATH_BY_N[c.path].from, PATH_BY_N[c.path].to], [c.path]); else scene.setLit([c.seph], []);
+    $$(".rd-layout .rd-card", box).forEach(x => x.classList.toggle("active", x === f));
+    const host = $("#rd-askhost2", box); host.innerHTML = `<div class="ask-for">${esc(spread.positions[i][0])} · <strong>${esc(c.name)}${r.draws[i].rev ? " reversed" : ""}</strong></div>`;
+    const inner = document.createElement("div"); host.appendChild(inner);
+    askPanel(inner, { i, draws: r.draws, spread, question: r.question, clar: r.clar, qa: r.qa, deckLeft, onChange: persistShow });
+    host.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }));
+  $("#rd-askall", box).addEventListener("click", () => {
+    const host = $("#rd-askhost2", box);
+    host.innerHTML = `<div class="ask"><div class="ask-head">Ask the reading as a whole</div><div class="ask-kinds"><button class="btn btn-sm" type="button" data-q="Who are the people in this reading?">Who are the people?</button><button class="btn btn-sm" type="button" data-q="When will this come about?">When?</button><button class="btn btn-sm" type="button" data-q="What should I do?">What should I do?</button></div><div class="ask-free"><textarea rows="2" placeholder="Your own question about the reading"></textarea><button class="btn btn-sm btn-gold" type="button" data-go>Answer</button>${store.get("anthropicKey", "") ? `<button class="btn btn-sm" type="button" data-ai>✦ Ask Claude</button>` : ""}</div><div class="ask-log"></div></div>`;
+    const ta = $("textarea", host); micFor(ta);
+    const put = (q, a) => { r.qa.push({ for: null, q, a }); rdPersist(r); $(".ask-log", host).insertAdjacentHTML("afterbegin", `<div class="ask-item"><div><b>${esc(q)}</b><p>${esc(a)}</p></div></div>`); rdSay(a); };
+    $$("[data-q]", host).forEach(b => b.addEventListener("click", () => put(b.dataset.q, answerAbout(b.dataset.q, null, null, r.draws, spread, r.question))));
+    $("[data-go]", host).addEventListener("click", () => { const q = ta.value.trim(); if (!q) return; dictation.stop(); put(q, answerAbout(q, null, null, r.draws, spread, r.question)); });
+    $("[data-ai]", host)?.addEventListener("click", async () => { const q = ta.value.trim() || "What is the heart of this reading?"; dictation.stop(); put(q, await askClaude(`${aiPrompt({ spreadKey: r.spread, styleKey: r.style, question: r.question, draws: r.draws, blocks })}\n\nThe querent now asks: ${q}\nAnswer that question in about 200 words.`)); });
+    host.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
   $$(".rd-verdict .r-state", box).forEach(b => b.addEventListener("click", () => {
     const pos = +b.closest(".rd-verdict").dataset.pos; const on = b.classList.contains("on");
     r.verdicts = r.verdicts || {}; if (on) delete r.verdicts[pos]; else r.verdicts[pos] = b.dataset.v;
@@ -677,8 +809,7 @@ function rdShow(r) {
   $("#rd-read", box).addEventListener("click", () => { if (speech.speaking()) speech.stop(); else if (!speech.read(r.text)) toast("This browser has no speech voices"); });
   $("#rd-export", box).addEventListener("click", () => download(`reading-${r.date.replace(/[:T]/g, "-")}.md`, rdMarkdown(r), "text/markdown"));
   $("#rd-delete", box).addEventListener("click", () => { if (!confirm("Delete this reading? This cannot be undone.")) return; readingsSave(readingsAll().filter(x => x.id !== r.id)); box.hidden = true; rdList(); });
-  $("#rd-ai", box)?.addEventListener("click", () => rdAsk(r, blocks));
-  $$(".rd-card", box).forEach(f => f.addEventListener("click", () => { const d = r.draws[+f.dataset.i], c = CARD_BY_ID[d.id]; if (c.kind === "major") scene.setLit([PATH_BY_N[c.path].from, PATH_BY_N[c.path].to], [c.path]); else scene.setLit([c.seph], []); }));
+  $("#rd-ai", box)?.addEventListener("click", async () => { const out = $("#rd-ai-out", box); out.hidden = false; $("p", out).textContent = "Asking Claude…"; const a = await askClaude(aiPrompt({ spreadKey: r.spread, styleKey: r.style, question: r.question, draws: r.draws, blocks })); r.ai = a; rdPersist(r); $("p", out).textContent = a; rdList(); });
   if (spread.seph) scene.setLit(spread.seph, []); else { const majors = r.draws.map(d => CARD_BY_ID[d.id]).filter(c => c.kind === "major"); scene.setLit(majors.flatMap(c => [PATH_BY_N[c.path].from, PATH_BY_N[c.path].to]), majors.map(c => c.path)); }
   box.scrollIntoView({ block: "start", behavior: "smooth" });
 }
@@ -686,6 +817,8 @@ function rdPersist(r) { const list = readingsAll(); const i = list.findIndex(x =
 function rdMarkdown(r) {
   const spread = SPREAD_BY_KEY[r.spread], style = STYLE_BY_KEY[r.style];
   const L = [`# ${spread.name} · ${style.name} · ${fmtDate(r.date)}`, "", r.question ? `**Question:** ${r.question}` : "", "", ...r.draws.map((d, i) => `${i + 1}. ${spread.positions[i][0]}: ${CARD_BY_ID[d.id].name}${d.rev ? " (reversed)" : ""}${r.verdicts?.[i + 1] ? ` — ${r.verdicts[i + 1]}` : ""}`), "", r.text];
+  if (r.clar?.length) L.push("", "## Clarifiers", "", ...r.clar.map(x => `- For ${spread.positions[x.for][0]}: ${CARD_BY_ID[x.id].name}${x.rev ? " (reversed)" : ""}${x.q ? ` — “${x.q}”` : ""}: ${x.a}`));
+  if (r.qa?.length) L.push("", "## Questions", "", ...r.qa.map(x => `- ${x.for == null ? "The reading" : spread.positions[x.for][0]}: ${x.q}\n  ${x.a}`));
   if (r.ai) L.push("", "## Deeper reading (Claude)", "", r.ai);
   if (r.outcomes?.length) L.push("", "## What actually happened", "", ...r.outcomes.map(o => `- ${o.date}: ${o.text}`));
   if (r.notes) L.push("", "## Notes", "", r.notes);
@@ -700,38 +833,106 @@ function rdList() {
   const byStyle = STYLES.map(s => [s.name.split(" (")[0], rdAccuracy(all.filter(r => r.style === s.key))]).filter(([, a]) => a.n);
   $("#rd-stats").innerHTML = acc.n ? `${acc.score}% <span class="note">· ${acc.n} positions in ${all.length} readings</span>` : `<span class="note">mark positions after events to see</span>`;
   $("#rd-list").innerHTML = (bySpread.length ? `<div class="rd-acc note">${bySpread.map(([n, a]) => `${esc(n)} ${a.score}%`).join(" · ")}${byStyle.length ? ` · <em>by style:</em> ${byStyle.map(([n, a]) => `${esc(n)} ${a.score}%`).join(" · ")}` : ""}</div>` : "") +
-    (list.length ? list.map(r => { const s = SPREAD_BY_KEY[r.spread], a = rdAccuracy([r]); return `<article class="j-entry rd-entry" data-id="${r.id}"><div class="j-row"><strong>${esc(s.name)}</strong><span class="note">${esc(STYLE_BY_KEY[r.style].name.split(" (")[0])}</span><span class="j-date">${fmtDate(r.date)}</span></div>${r.question ? `<div class="j-meta">“${esc(r.question).slice(0, 120)}”</div>` : ""}<div class="rd-mini">${r.draws.slice(0, 10).map(d => `<img src="${CARD_BY_ID[d.id].img}" alt="" loading="lazy" class="${d.rev ? "rev" : ""}">`).join("")}</div><div class="j-meta">${r.outcomes?.length ? `${r.outcomes.length} outcome${r.outcomes.length === 1 ? "" : "s"} · ` : ""}${a.n ? `<span class="${a.score >= 60 ? "ok" : a.score >= 40 ? "" : "warn"}">${a.score}% borne out</span>` : "not yet compared"}${r.ai ? " · ✦" : ""}</div></article>`; }).join("") : `<p class="note center">No readings yet.</p>`);
+    (list.length ? list.map(r => { const s = SPREAD_BY_KEY[r.spread], a = rdAccuracy([r]); return `<article class="j-entry rd-entry" data-id="${r.id}"><div class="j-row"><strong>${esc(s.name)}</strong><span class="note">${esc(STYLE_BY_KEY[r.style].name.split(" (")[0])}</span><span class="j-date">${fmtDate(r.date)}</span></div>${r.question ? `<div class="j-meta">“${esc(r.question).slice(0, 120)}”</div>` : ""}<div class="rd-mini">${r.draws.slice(0, 13).map(d => `<img src="${CARD_BY_ID[d.id].img}" alt="" loading="lazy" class="${d.rev ? "rev" : ""}">`).join("")}${r.draws.length > 13 ? `<span class="note">+${r.draws.length - 13}</span>` : ""}</div><div class="j-meta">${r.outcomes?.length ? `${r.outcomes.length} outcome${r.outcomes.length === 1 ? "" : "s"} · ` : ""}${(r.qa?.length || 0) + (r.clar?.length || 0) ? `${(r.qa?.length || 0) + (r.clar?.length || 0)} asked · ` : ""}${a.n ? `<span class="${a.score >= 60 ? "ok" : a.score >= 40 ? "" : "warn"}">${a.score}% borne out</span>` : "not yet compared"}${r.ai ? " · ✦" : ""}</div></article>`; }).join("") : `<p class="note center">No readings yet.</p>`);
   $$(".rd-entry").forEach(a => a.addEventListener("click", () => { const r = readingsAll().find(x => x.id === a.dataset.id); if (r) rdShow(r); }));
 }
 $("#rd-filter").addEventListener("change", rdList);
 
-/* ─── optional deeper reading with Claude (direct browser request; the user's own key) ─── */
+/* ─── the opening and closing of the space, guided ─── */
+let rit = null;
+function ritualRun(kind) {
+  const trad = $("#rd-trad").value; store.set("rdTrad", trad);
+  const steps = kind === "open" ? opening(trad) : closing(trad);
+  rit = { kind, steps, i: 0, timer: null };
+  const box = $("#rd-ritual"); box.hidden = false;
+  ritualStep();
+  box.scrollIntoView({ block: "start", behavior: "smooth" });
+}
+function ritualStep() {
+  const st = rit.steps[rit.i], box = $("#rd-ritual"), last = rit.i === rit.steps.length - 1;
+  clearTimeout(rit.timer);
+  box.innerHTML = `<div class="card ritual">
+    <div class="title"><span class="name">${rit.kind === "open" ? "Opening the space" : "Closing the space"}</span><span class="meta">${rit.i + 1} of ${rit.steps.length} · ${esc(st.title)}</span></div>
+    <p>${esc(st.text)}</p>
+    <div class="say-box"><div class="note">Say, aloud or within:</div><p class="say-words">“${esc(st.say)}”</p><button class="btn btn-sm" type="button" id="rit-say">🔊 Say it for me</button></div>
+    <div class="transport"><button class="btn" type="button" id="rit-back" ${rit.i === 0 ? "disabled" : ""}>◀ Back</button><button class="btn btn-gold btn-wide" type="button" id="rit-next">${last ? (rit.kind === "open" ? "The space is open" : "The space is closed") : "Next ▶"}</button><button class="btn" type="button" id="rit-stop" title="Stop">×</button></div>
+    <div class="note">${rdVoiceOn() ? "Voice guidance reads each step and moves on after its time; press Next to go sooner." : "Turn on “Voice guidance” in the reading options to have the steps read and timed."}</div>
+  </div>`;
+  if (rdVoiceOn()) { speech.read(`${st.title}. ${st.text} Say: ${st.say}`); rit.timer = setTimeout(() => { if (rit) ritualAdvance(); }, st.secs * 1000); }
+  $("#rit-say").addEventListener("click", () => speech.read(st.say));
+  $("#rit-back").addEventListener("click", () => { rit.i--; ritualStep(); });
+  $("#rit-next").addEventListener("click", ritualAdvance);
+  $("#rit-stop").addEventListener("click", () => { clearTimeout(rit.timer); speech.stop(); rit = null; box.hidden = true; });
+}
+function ritualAdvance() {
+  if (!rit) return;
+  clearTimeout(rit.timer);
+  if (rit.i < rit.steps.length - 1) { rit.i++; ritualStep(); return; }
+  speech.stop();
+  if (rit.kind === "open") { store.set("spaceOpen", new Date().toISOString()); toast("The space is open"); }
+  else { store.set("spaceOpen", null); toast("The space is closed"); }
+  rit = null; $("#rd-ritual").hidden = true; spaceState();
+}
+{
+  const ts = $("#rd-trad"); for (const t of TRADITIONS) { const o = document.createElement("option"); o.value = t.key; o.textContent = t.name; ts.appendChild(o); }
+  ts.value = store.get("rdTrad", "spirit");
+  spaceState();
+}
+
+/* ─── the practice of intuition: teaching and two tracked exercises ─── */
+const IKEY = "intuitionLog";
+const ilog = () => store.get(IKEY, []);
+function intuitionStats() {
+  const L = ilog(), imp = L.filter(x => x.type === "impression"), sense = L.filter(x => x.type === "sense");
+  const impScore = imp.length ? Math.round(imp.reduce((a, x) => a + x.score, 0) / (imp.length * 2) * 100) : null;
+  const suitHit = sense.length ? Math.round(sense.filter(x => x.suitHit).length / sense.length * 100) : null;
+  const orHit = sense.length ? Math.round(sense.filter(x => x.orHit).length / sense.length * 100) : null;
+  $("#in-stats").innerHTML = `<div class="j-stat"><b>${imp.length}</b><span>impressions</span></div><div class="j-stat"><b>${impScore == null ? "—" : impScore + "%"}</b><span>impression match</span></div><div class="j-stat"><b>${suitHit == null ? "—" : suitHit + "%"}</b><span>suit sensed (chance 20%)</span></div><div class="j-stat"><b>${orHit == null ? "—" : orHit + "%"}</b><span>upright/reversed sensed (chance 50%)</span></div>`;
+}
+{
+  $("#in-teach").innerHTML = `<p class="prep-intro">${esc(INTUITION.intro)}</p>${INTUITION.mechanism.map(([t, b]) => `<div class="method"><strong>${esc(t)}</strong><p>${esc(b)}</p></div>`).join("")}<p class="note">Sources: ${esc(INTUITION.sources)}</p>`;
+  intuitionStats();
+  // first impression
+  let impCard = null;
+  const impBox = $("#in-impression");
+  const impRender = (stage) => {
+    if (!impCard) { impBox.innerHTML = `<button class="btn btn-gold" type="button" id="in-turn">Turn a card</button>`; $("#in-turn").addEventListener("click", () => { impCard = DECK[Math.floor(Math.random() * DECK.length)]; impRender("look"); }); return; }
+    impBox.innerHTML = `<div class="rd-liverow"><img src="${impCard.img}" alt="a card"><div>${stage === "look" ? `<p class="note">Before any meaning: what do you see, feel, remember? Say it or write it, then reveal.</p><textarea id="in-note" rows="3" placeholder="First impression…"></textarea><div class="transport"><button class="btn btn-gold" type="button" id="in-reveal">Reveal the meaning</button></div>` : `<strong>${esc(impCard.name)}</strong><p>${esc(impCard.upright)}</p><p class="note">Your impression: “${esc(impCard._note || "")}”</p><div class="note">How close was it?</div><div class="rd-verdict"><button class="r-state" data-s="2">matched</button><button class="r-state" data-s="1">partly</button><button class="r-state" data-s="0">missed</button></div>`}</div></div>`;
+    if (stage === "look") { micFor($("#in-note")); $("#in-reveal").addEventListener("click", () => { impCard._note = $("#in-note").value.trim(); dictation.stop(); impRender("reveal"); }); }
+    else $$("#in-impression .r-state").forEach(b => b.addEventListener("click", () => { const L = ilog(); L.push({ type: "impression", date: new Date().toISOString(), card: impCard.id, note: impCard._note, score: +b.dataset.s }); store.set(IKEY, L); impCard = null; impRender(); intuitionStats(); toast("Logged"); }));
+  };
+  impRender();
+  // sense the card
+  let senseCard = null, guess = {};
+  const sBox = $("#in-sense");
+  const sRender = (stage) => {
+    if (!senseCard) { sBox.innerHTML = `<button class="btn btn-gold" type="button" id="in-draw">Draw a card face down</button>`; $("#in-draw").addEventListener("click", () => { senseCard = { ...DECK[Math.floor(Math.random() * DECK.length)], rev: Math.random() < 0.5 }; guess = {}; sRender("guess"); }); return; }
+    if (stage === "guess") {
+      sBox.innerHTML = `<div class="rd-liverow"><div class="pick big"></div><div><p class="note">Hold your hand over it. Warm or cool, heavy or light? Which suit? Which way up? Guess, then turn it.</p><div class="ask-kinds">${["major", "wands", "cups", "swords", "pentacles"].map(k => `<button class="btn btn-sm${guess.suit === k ? " on-gold" : ""}" type="button" data-suit="${k}">${k === "major" ? "Major" : k[0].toUpperCase() + k.slice(1)}</button>`).join("")}</div><div class="ask-kinds">${[["up", "Upright"], ["rev", "Reversed"]].map(([k, l]) => `<button class="btn btn-sm${guess.or === k ? " on-gold" : ""}" type="button" data-or="${k}">${l}</button>`).join("")}</div><div class="transport"><button class="btn btn-gold" type="button" id="in-turn2" ${guess.suit && guess.or ? "" : "disabled"}>Turn it</button></div></div></div>`;
+      $$("[data-suit]", sBox).forEach(b => b.addEventListener("click", () => { guess.suit = b.dataset.suit; sRender("guess"); }));
+      $$("[data-or]", sBox).forEach(b => b.addEventListener("click", () => { guess.or = b.dataset.or; sRender("guess"); }));
+      $("#in-turn2").addEventListener("click", () => {
+        const suitHit = (senseCard.kind === "major" ? "major" : senseCard.suit) === guess.suit, orHit = (senseCard.rev ? "rev" : "up") === guess.or;
+        const L = ilog(); L.push({ type: "sense", date: new Date().toISOString(), card: senseCard.id, rev: senseCard.rev, guess, suitHit, orHit }); store.set(IKEY, L);
+        sBox.innerHTML = `<div class="rd-liverow"><img src="${senseCard.img}" alt="" class="${senseCard.rev ? "rev" : ""}"><div><strong>${esc(senseCard.name)}${senseCard.rev ? " · reversed" : ""}</strong><p>Suit: ${suitHit ? '<span class="ok">sensed</span>' : '<span class="warn">missed</span>'} · Orientation: ${orHit ? '<span class="ok">sensed</span>' : '<span class="warn">missed</span>'}</p><p class="note">${suitHit && orHit ? "Both. Notice what the signal felt like, so you know it next time." : suitHit || orHit ? "One of two. Keep going; the rate climbs with practice." : "Neither. That is normal at first; the exercise is in the noticing, not the score."}</p><div class="transport"><button class="btn btn-gold" type="button" id="in-again">Again</button></div></div></div>`;
+        intuitionStats();
+        $("#in-again").addEventListener("click", () => { senseCard = null; sRender(); });
+      });
+    }
+  };
+  sRender();
+}
+
+/* the optional API key, kept on this device */
 $("#rd-key").value = store.get("anthropicKey", "") ? "••••••••" : "";
 $("#rd-key-save").addEventListener("click", () => { const k = $("#rd-key").value.trim(); if (!k || k.startsWith("••")) return; store.set("anthropicKey", k); $("#rd-key").value = "••••••••"; toast("Key saved on this device"); });
 $("#rd-key-clear").addEventListener("click", () => { store.set("anthropicKey", ""); $("#rd-key").value = ""; toast("Key forgotten"); });
-async function rdAsk(r, blocks) {
-  const key = store.get("anthropicKey", ""); if (!key) return;
-  const out = $("#rd-ai-out"); out.hidden = false; $("p", out).textContent = "Asking Claude…";
-  try {
-    const res = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01", "anthropic-dangerous-direct-browser-access": "true" },
-      body: JSON.stringify({ model: "claude-opus-5-5", max_tokens: 4000, fallbacks: "default", output_config: { effort: "medium" }, system: "You are a thoughtful, honest tarot reader. You never claim certainty about the future.", messages: [{ role: "user", content: aiPrompt({ spreadKey: r.spread, styleKey: r.style, question: r.question, draws: r.draws, blocks }) }] }),
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
-    if (data.stop_reason === "refusal") throw new Error("Claude declined this request" + (data.stop_details?.explanation ? `: ${data.stop_details.explanation}` : "."));
-    const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
-    if (!text) throw new Error("Empty reply");
-    r.ai = text; rdPersist(r); $("p", out).textContent = text; rdList();
-  } catch (e) { $("p", out).textContent = `Could not get a deeper reading: ${e.message}`; }
-}
-rdList();
 /* microphones on the question and the journal's long fields */
 micFor(rdQ);
 $$("#g-notes").forEach(el => micFor(el));
 document.addEventListener("mic-unsupported", () => toast("Voice input is not available in this browser; try Chrome, Edge or Safari"));
 document.addEventListener("mic-error", e => toast(`Microphone: ${e.detail}`));
+rdList();
 
 /* ───────────── GUIDE tab: preparation ───────────── */
 const SRC_BY_KEY = Object.fromEntries(SOURCES.map(s => [s.key, s]));
@@ -1046,10 +1247,6 @@ function renderReadiness() {
 const JKEY = "journal";
 function journalAll() { return store.get(JKEY, []); }
 function journalSave(list) { store.set(JKEY, list); }
-const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-const nowLocal = () => { const d = new Date(); d.setSeconds(0, 0); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16); };
-const fmtDate = iso => { try { return new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } };
-const fmtDay = iso => { try { return new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }); } catch { return iso; } };
 
 function blankEntry(n = guide.n) {
   const p = PINFO(n), lower = SEPH_BY_KEY[p.to], upper = SEPH_BY_KEY[p.from];
