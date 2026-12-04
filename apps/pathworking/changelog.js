@@ -2,9 +2,14 @@
    Newest first. Each entry: version, date, title, and items tagged
    feature | adjusted | fixed | content. Add a new entry at the top for every release. */
 
-export const APP_VERSION = "1.7.0";
+export const APP_VERSION = "1.7.1";
 
 export const CHANGELOG = [
+  { version: "1.7.1", date: "2026-12-04", title: "Investigate a card with extra cards",
+    items: [
+      { type: "feature", text: "Investigate any card in a reading by drawing extra cards about it: Explain (one card restating it), Expand (three: beneath it, within it, beyond it) or Go deeper (five: root cause, hidden influence, who or what carries it, what opposes it, resolution). Draw them by letting the deck choose, choosing face-down, or stopping a small shuffle." },
+      { type: "feature", text: "Each extra card is read in its mini-position against the card it investigates, with elemental dignity; a synthesis follows (hinge cards, what the card's matter is really about, strengthened or weakened, read as one sentence). Investigations are spoken, kept with the reading, marked under the card, listed in their own section and exported." },
+    ] },
   { version: "1.7.0", date: "2026-12-03", title: "Reading as you draw, asking the cards, opening the space, intuition",
     items: [
       { type: "feature", text: "Two larger spreads: the Grand Spread (21 cards, seven themes read as past, present and future) and the Astrological houses (13 cards)." },
