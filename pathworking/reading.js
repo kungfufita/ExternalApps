@@ -355,3 +355,51 @@ export function askKind(kind, c, i, draws, spread, question) {
   const pos = spread.positions[i][0];
   return kind === "who" ? whoIs(c, { pos }) : kind === "impact" ? impactOf(c, i, draws, spread, question) : kind === "when" ? whenIs(c) : kind === "advice" ? adviceOf(c, pos) : hiddenIn(c);
 }
+
+/* ─── investigating one card with extra cards ────────────────────────────── */
+export const INVESTIGATIONS = [
+  { key: "explain", name: "Explain (1 card)", cards: 1, desc: "One card that says what this card means here, in plain terms.",
+    positions: [["What it means here", "the card's meaning in this position, restated by the deck"]] },
+  { key: "expand", name: "Expand (3 cards)", cards: 3, desc: "Beneath, within and beyond: where the card comes from, how it is showing itself, and where it leads.",
+    positions: [["Beneath it", "the root: what brought this card into the spread"], ["Within it", "how the card is showing itself now, in life"], ["Beyond it", "where the card leads if it runs its course"]] },
+  { key: "deeper", name: "Go deeper (5 cards)", cards: 5, desc: "Root cause, hidden influence, who or what carries it, what opposes it, and how it resolves.",
+    positions: [["Root cause", "why this card is in the reading at all"], ["Hidden influence", "what works on it unseen"], ["Who or what carries it", "the person, habit or circumstance through which it acts"], ["What opposes it", "what resists or limits the card"], ["Resolution", "how the card's matter is resolved or integrated"]] },
+];
+export const INV_BY_KEY = Object.fromEntries(INVESTIGATIONS.map(x => [x.key, x]));
+
+export function investigate(target, tpos, inv, extra, question = "") {
+  const cards = extra.map(d => ({ ...CARD_BY_ID[d.id], rev: !!d.rev }));
+  const blocks = cards.map((c, k) => {
+    const [pname, pmean] = inv.positions[k];
+    const d = dignity(target, c);
+    const meaning = c.rev ? c.reversed : c.upright;
+    let p = `${meaning} As “${pname}” of ${target.short}${target.rev ? " reversed" : ""} (${pmean}): `;
+    p += k === 0 && inv.key === "explain" ? `the deck restates the card as ${c.short}${c.rev ? " reversed" : ""}; read the two together as one sentence.` :
+      pname === "Beneath it" || pname === "Root cause" ? `the ${target.short} grew from this.` :
+      pname === "Within it" ? `this is how the ${target.short} is being lived day to day.` :
+      pname === "Beyond it" || pname === "Resolution" ? `this is where the ${target.short} tends.` :
+      pname === "Hidden influence" ? `look for this where you have not been looking.` :
+      pname === "Who or what carries it" ? (c.kind === "court" ? `a person: ${whoIs(c).split(": ")[1].split(". ")[0]}.` : `not a person but a circumstance or habit.`) :
+      `this stands against the ${target.short}; it must be met, not avoided.`;
+    if (d) p += ` ${c.short} and ${target.short} ${d}.`;
+    if (c.kind === "major") p += " A trump here: this part of the card's story is not negotiable.";
+    return { pos: pname, posMeaning: pmean, card: c, p };
+  });
+  // synthesis across the extra cards
+  const syn = [];
+  const majors = cards.filter(c => c.kind === "major").length, revs = cards.filter(c => c.rev).length;
+  const suits = {}; cards.forEach(c => { if (c.suit) suits[c.suit] = (suits[c.suit] || 0) + 1; });
+  const top = Object.entries(suits).sort((a, b) => b[1] - a[1])[0];
+  if (cards.length >= 3) {
+    if (majors >= 2) syn.push("Two or more trumps around one card: this card is a hinge of the whole reading; give it the most weight.");
+    if (top && top[1] >= 2) syn.push(`The ${target.short}'s matter is really about ${SUITS[top[0]].realm} (${top[1]} ${SUITS[top[0]].name}).`);
+    if (revs >= Math.ceil(cards.length / 2)) syn.push("Mostly reversed: the card's story is unfolding inwardly or is being resisted; expect it to show in mood before it shows in events.");
+    const strong = cards.filter(c => dignity(target, c)?.startsWith("strengthen")).length, weak = cards.filter(c => dignity(target, c)?.startsWith("weaken")).length;
+    if (strong > weak) syn.push(`The extra cards mostly strengthen the ${target.short}: take its meaning at full force.`);
+    else if (weak > strong) syn.push(`The extra cards mostly weaken the ${target.short}: its meaning is softened, delayed or divided.`);
+  }
+  const sentence = `${target.short}${target.rev ? " reversed" : ""} in “${tpos}”, ${inv.positions.map((p, k) => `${p[0].toLowerCase()} ${cards[k].short}${cards[k].rev ? " reversed" : ""}`).join(", ")}.`;
+  syn.push(`Read as one sentence: ${sentence}`);
+  if (question) syn.push(`Against the question “${question}”, ask which of these ${cards.length === 1 ? "two cards" : "cards"} you recognised at once; that is the live one.`);
+  return { blocks, summary: syn.join(" "), sentence };
+}
