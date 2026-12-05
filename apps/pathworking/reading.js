@@ -180,8 +180,8 @@ function dignity(a, b) {
 }
 
 /* ─── interpretation ───────────────────────────────────────────────────────── */
-export function interpret({ spreadKey, styleKey, question, draws }) {
-  const spread = SPREAD_BY_KEY[spreadKey], style = STYLE_BY_KEY[styleKey] || STYLES[0];
+export function interpret({ spreadKey, styleKey, question, draws, custom }) {
+  const spread = custom || SPREAD_BY_KEY[spreadKey], style = STYLE_BY_KEY[styleKey] || STYLES[0];
   const cards = draws.map(d => ({ ...CARD_BY_ID[d.id], rev: !!d.rev }));
   const out = [];
   out.push({ h: spread.name, p: style.intro(question) });
@@ -403,3 +403,114 @@ export function investigate(target, tpos, inv, extra, question = "") {
   if (question) syn.push(`Against the question “${question}”, ask which of these ${cards.length === 1 ? "two cards" : "cards"} you recognised at once; that is the live one.`);
   return { blocks, summary: syn.join(" "), sentence };
 }
+
+/* ─── what the Rider–Waite picture shows, in a line, for narrative readings ─── */
+export const IMAGERY = {
+  m00: "a youth steps toward the cliff edge with a white rose and a small dog, the sun behind", m01: "a figure stands at a table of cup, wand, sword and pentacle, one hand to heaven and one to earth", m02: "a veiled woman sits between a black and a white pillar with a scroll on her lap and the moon at her feet",
+  m03: "a crowned woman reclines in a field of wheat beside a stream, a shield with the sign of Venus at her side", m04: "a bearded king sits on a stone throne carved with rams, holding orb and sceptre", m05: "a priest raises his hand in blessing between two pillars, two monks kneeling, crossed keys at his feet",
+  m06: "a man and a woman stand beneath an angel with the sun, a tree of flame and a tree of fruit behind them", m07: "a crowned charioteer stands in a stone chariot drawn by a black and a white sphinx", m08: "a woman gently closes a lion's mouth, a lemniscate above her head",
+  m09: "an old hooded man stands on a mountain holding up a lantern", m10: "a great wheel turns in the sky with a sphinx on top and creatures rising and falling", m11: "a crowned figure sits between pillars holding a raised sword and a pair of scales",
+  m12: "a man hangs by one foot from a living tree, serene, with a halo", m13: "a skeleton in armour rides a white horse while a king lies fallen and the sun rises between two towers", m14: "an angel pours water between two cups, one foot on land and one in the stream",
+  m15: "a horned figure squats on a black cube above a chained man and woman", m16: "lightning strikes a tower on a crag; its crown falls and two figures leap", m17: "a naked woman kneels pouring water onto land and pool beneath a great star and seven small ones",
+  m18: "a moon with a face looks down on a path between two towers, a dog and a wolf howling, a crayfish climbing from a pool", m19: "a child rides a white horse beneath a huge sun, sunflowers over a wall", m20: "an angel sounds a trumpet and the dead rise from their coffins with open arms",
+  m21: "a dancing figure within a laurel wreath, the four creatures at the corners",
+  w01: "a hand from a cloud offers a sprouting wand", w02: "a man holds a globe and looks out from a castle wall over the sea", w03: "a figure watches three ships from a cliff", w04: "four garlanded wands before a castle, figures dancing", w05: "five youths brandish staves in a mock fight", w06: "a laurelled rider passes through a cheering crowd", w07: "a man on a height holds off six staves from below", w08: "eight wands fly through open sky", w09: "a bandaged man leans on his staff, guarding eight behind him", w10: "a man bent under ten staves walks toward a town",
+  w11: "a youth in a desert studies the staff he holds", w12: "a knight charges on a rearing horse through a desert", w13: "a queen enthroned holds a staff and a sunflower, a black cat at her feet", w14: "a king on a throne of lions and salamanders holds a flowering staff",
+  c01: "a hand offers an overflowing cup, a dove descending", c02: "a man and a woman pledge cups beneath a caduceus and winged lion", c03: "three women raise cups in a dance amid fruit", c04: "a youth sits beneath a tree ignoring a cup offered from a cloud", c05: "a cloaked figure mourns three spilled cups while two stand behind", c06: "a child offers a cup of flowers to a smaller child in a garden", c07: "a figure gazes at seven cups of visions in the clouds", c08: "a man walks away from eight cups toward the mountains under a moon", c09: "a contented man sits before nine cups on a curved shelf", c10: "a family rejoices beneath a rainbow of ten cups",
+  c11: "a youth regards a fish rising from his cup", c12: "a knight rides slowly with a cup held out before him", c13: "a queen on a throne by the sea contemplates an ornate covered cup", c14: "a king on a throne floating on the sea holds a cup and a sceptre",
+  s01: "a hand holds up a crowned sword", s02: "a blindfolded woman holds two crossed swords before the sea", s03: "three swords pierce a heart under rain", s04: "a knight lies in effigy on a tomb with three swords on the wall and one beneath", s05: "a man gathers swords while two others walk away defeated", s06: "a ferryman carries a woman and child across water with six swords in the boat", s07: "a man sneaks away from a camp carrying five swords", s08: "a bound, blindfolded woman stands among eight swords", s09: "a figure sits up in bed in despair, nine swords on the wall", s10: "a man lies face down with ten swords in his back as dawn breaks",
+  s11: "a youth holds a sword upright on a windy height", s12: "a knight charges at full gallop with sword raised", s13: "a stern queen enthroned holds a sword upright among clouds", s14: "a king enthroned holds a sword, butterflies carved behind him",
+  p01: "a hand offers a pentacle above a garden with a path to the mountains", p02: "a youth dances juggling two pentacles in a lemniscate, ships on rough sea behind", p03: "a craftsman at work in a cathedral consults with a monk and an architect", p04: "a crowned man clutches a pentacle to his chest with one under each foot and one on his head", p05: "two beggars pass a lit church window in the snow", p06: "a merchant weighs coins and gives to two beggars", p07: "a farmer leans on his hoe looking at seven pentacles on a vine", p08: "an apprentice carves pentacles one by one at a bench", p09: "a woman in a vineyard with a falcon on her glove", p10: "an old man with dogs sits by a family under an archway of ten pentacles",
+  p11: "a youth gazes at the pentacle he holds up in a field", p12: "a knight sits still on a black horse holding a pentacle", p13: "a queen in a garden of roses looks down at the pentacle in her lap, a rabbit nearby", p14: "a king on a throne of bulls holds a pentacle amid vines",
+};
+
+/* ─── relations between the cards: neighbours, the Book T triad, the spread's own pairs ─── */
+const PAIRS = { celtic: [[0, 1, "what crosses the heart of the matter"], [2, 4, "foundation and crown: what is beneath against what is aimed at"], [3, 5, "what is leaving against what is coming"], [6, 7, "how you see yourself against how others see it"], [8, 9, "hopes and fears against the outcome"]],
+  tree: [[1, 2, "force and form (Chokmah and Binah)"], [3, 4, "mercy and severity (Chesed and Geburah)"], [6, 7, "feeling and thought (Netzach and Hod)"], [0, 9, "the root and what manifests (Kether and Malkuth)"]],
+  relationship: [[0, 1, "you and the other"], [2, 3, "the bond and its challenge"]], decision: [[1, 2, "road A against road B"]], ppf: [[0, 2, "where it came from against where it goes"]], sao: [[0, 2, "the situation against the outcome"]] };
+export function relations(draws, spread) {
+  const cards = draws.map(d => ({ ...CARD_BY_ID[d.id], rev: !!d.rev }));
+  const out = [];
+  // Book T triads: a card flanked by two is read as modified by both
+  if (cards.length >= 3) for (let i = 1; i < cards.length - 1; i++) {
+    const L = dignity(cards[i - 1], cards[i]), R = dignity(cards[i], cards[i + 1]);
+    if (!L || !R) continue;
+    const s = [L, R].filter(x => x.startsWith("strengthen")).length, w = [L, R].filter(x => x.startsWith("weaken")).length;
+    if (s === 2) out.push(`${cards[i].short} is flanked by its own element on both sides (${cards[i - 1].short}, ${cards[i + 1].short}): read it at full strength; it dominates its part of the spread.`);
+    else if (w === 2) out.push(`${cards[i].short} is flanked by contrary elements on both sides (${cards[i - 1].short}, ${cards[i + 1].short}): its force is largely cancelled; what it names is present but cannot act.`);
+    else if (s === 1 && w === 1) out.push(`${cards[i].short} is strengthened on one side and weakened on the other: a card in tension, pulled between ${cards[i - 1].short} and ${cards[i + 1].short}.`);
+  }
+  for (const [a, b, label] of PAIRS[spread.key] || []) {
+    if (!cards[a] || !cards[b]) continue;
+    const d = dignity(cards[a], cards[b]);
+    const both = cards[a].kind === "major" && cards[b].kind === "major";
+    out.push(`${label[0].toUpperCase() + label.slice(1)}: ${cards[a].short}${cards[a].rev ? " reversed" : ""} against ${cards[b].short}${cards[b].rev ? " reversed" : ""}${d ? `; the two ${d}` : both ? "; two trumps face each other, so this axis is where the reading turns" : ""}${cards[a].rev !== cards[b].rev ? "; one upright and one reversed, so the pair is out of step" : ""}.`);
+  }
+  // mirrored pairs: same number or same rank
+  for (let i = 0; i < cards.length; i++) for (let j = i + 1; j < cards.length; j++) {
+    const a = cards[i], b = cards[j];
+    if (a.suit && b.suit && a.num === b.num && a.kind !== "court") out.push(`${a.short} and ${b.short} share a number: the same stage is being lived in two matters at once (${SUITS[a.suit].realm}; ${SUITS[b.suit].realm}).`);
+    if (a.kind === "court" && b.kind === "court" && a.num === b.num) out.push(`Two ${NUM[a.num]}s: two people of the same standing, or one person seen in two lights.`);
+  }
+  return out;
+}
+
+/* ─── a narrative reading: the whole in flowing prose, second person ─── */
+export function narrative({ spreadKey, styleKey, question, draws, custom }) {
+  const spread = custom || SPREAD_BY_KEY[spreadKey], style = STYLE_BY_KEY[styleKey] || STYLES[0];
+  const cards = draws.map(d => ({ ...CARD_BY_ID[d.id], rev: !!d.rev }));
+  const n = cards.length, majors = cards.filter(c => c.kind === "major"), revs = cards.filter(c => c.rev);
+  const suits = {}; cards.forEach(c => { if (c.suit) suits[c.suit] = (suits[c.suit] || 0) + 1; });
+  const top = Object.entries(suits).sort((a, b) => b[1] - a[1])[0];
+  const paras = [];
+  // opening
+  const qText = question ? question.trim().replace(/[.]+$/, "") : "";
+  paras.push(`${qText ? `You asked: “${qText}${/[?!]$/.test(qText) ? "" : "."}” ` : "You came without a stated question, so the cards speak to what most needs your attention. "}${n === 1 ? "One card answers." : `${n} cards fell for the ${spread.name}, and before reading them one by one it is worth seeing the shape of the whole.`} ${majors.length ? `${majors.length === 1 ? "One Major Arcanum" : majors.length + " of the Major Arcana"} ${majors.length === 1 ? "stands" : "stand"} in it (${majors.map(c => c.short).join(", ")}), so ${majors.length >= Math.ceil(n / 2) ? "this is a chapter of your life rather than an episode, and its timing is not entirely in your hands" : "there is one place where something larger than daily choice is at work"}. ` : "No trumps fell: this matter lives in the everyday and is yours to shape by ordinary action. "}${top && top[1] >= 2 ? `The ${SUITS[top[0]].name} run through it, which tells me that underneath the words of the question this is really about ${SUITS[top[0]].realm}. ` : ""}${revs.length >= Math.ceil(n / 2) && n > 1 ? "Most of the cards are reversed, and that matters: the energy here is turned inward, delayed, or being resisted, so expect the change to happen in you before it shows around you. " : ""}`.trim());
+  // each card
+  cards.forEach((c, i) => {
+    const [pname, pmean] = spread.positions[i] || [`Card ${i + 1}`, ""];
+    const img = IMAGERY[c.id] ? `In the picture, ${IMAGERY[c.id]}. ` : "";
+    const meaning = c.rev ? c.reversed : c.upright;
+    const voice = style.key === "psych" ? `Ask yourself where in you this lives right now.` : style.key === "coach" ? `${adviceOf(c, pname).split(". ").slice(0, 1).join(". ")}.` : style.key === "fortune" ? `Expect this to show ${style.timing(c)}.` : style.key === "qabalah" ? style.frame(c, c.rev) : style.key === "mystic" ? `Sit with the image a moment and notice what in you answers it; that answer is part of the reading.` : "";
+    const nb = i > 0 ? (() => { const d = dignity(cards[i - 1], c); return d ? `It ${d.startsWith("strengthen") ? "takes strength from" : d.startsWith("weaken") ? "is held back by" : "sits easily beside"} the ${cards[i - 1].short} before it. ` : ""; })() : "";
+    paras.push(`${i === 0 ? "" : i === n - 1 ? "Finally, " : ""}${pname[0].toUpperCase() + pname.slice(1)}: the ${c.name}${c.rev ? ", reversed" : ""}. ${img}Here, where the spread asks about ${pmean.replace(/\.$/, "").toLowerCase()}, ${c.rev ? "the reversed card tells me the usual gift of this card is blocked, delayed or turned inward: " : "it speaks plainly: "}${meaning.charAt(0).toLowerCase() + meaning.slice(1)} ${nb}${voice}`.trim());
+  });
+  // relations and whole
+  const rel = relations(draws, spread);
+  if (rel.length) paras.push(`Reading the cards against each other: ${rel.join(" ")}`);
+  const blocks = interpret({ spreadKey, styleKey, question, draws, custom });
+  const whole = blocks.find(b => b.h === "Reading the whole");
+  if (whole) paras.push(whole.p);
+  // closing
+  const last = cards[n - 1], first = cards[0];
+  const advice = adviceOf(spread.key === "sao" ? cards[1] : last, spread.positions[n - 1]?.[0]);
+  paras.push(`If I were to put the whole reading in one breath: ${first.short}${first.rev ? " reversed" : ""} ${n > 1 ? `has brought you to ${last.short}${last.rev ? " reversed" : ""}` : "is the matter"}, and the cards are ${last.rev ? "asking for patience and inward work before anything outward is decided" : "pointing toward movement you can make"}. ${advice} ${style.key === "mystic" ? "Before you close, sit for a minute with the card you recognised most sharply and ask it, silently, what it wants of you this week; write the first answer that comes, however small." : "Hold this lightly: the cards show tendencies, and the one who read them can still change them."}`);
+  return paras;
+}
+
+/* ─── a sixth style: intuitive and contemplative ─── */
+STYLES.push({ key: "mystic", name: "Intuitive (contemplative)", desc: "The cards as a mirror for your own deeper knowing: slow, image-led, with prompts to sit with what you recognise. This is a way of reading, not a claim to see other worlds.",
+  intro: q => `An intuitive reading${q ? ` on “${q}”` : ""}. Read slowly. The picture on each card is the first teacher; what rises in you as you look at it is the second.`,
+  frame: (c, rev) => rev ? `Reversed: the card faces inward. Whatever it names is happening in the depths before it happens in the day.` : `Upright: the card faces you. Whatever it names is near the surface and can be worked with.`,
+  close: "Choose the one card you recognised most sharply. Sit with its picture, breathe, and let it ask you a question rather than answer one. Write what comes. That is where the reading continues." });
+STYLE_BY_KEY.mystic = STYLES[STYLES.length - 1];
+
+/* ─── the reader persona for Claude, and the prompts ─── */
+export const AI_SYSTEM = `You are a master tarot reader with thirty years at the table, in the lineage of Waite, Pollack and Greer, and you read for this one person as if they were sitting across from you. Your readings are warm, direct, specific and honest. You speak to "you", never about "the querent". You describe what is in each picture before you interpret it, you connect every card to the question as actually asked, and you read the cards against each other: neighbours, pairs across the spread, elemental dignities, repeated numbers, the balance of trumps and pips. You name tensions and do not flatter. You never claim certainty about the future; you speak of tendencies, and you end with one or two concrete things to do and one thing to watch for. You do not moralise, and you do not add disclaimers beyond a single honest sentence about tendency. Format: a short opening that restates the question and the shape of the spread; a paragraph per card headed by its position and name; a section "The cards together"; a section "What to do"; a closing line. No bullet lists inside the card paragraphs; prose.`;
+export function aiPromptFull({ spreadKey, styleKey, question, draws, custom }) {
+  const spread = custom || SPREAD_BY_KEY[spreadKey], style = STYLE_BY_KEY[styleKey];
+  const lines = draws.map((d, i) => { const c = CARD_BY_ID[d.id]; const [pn, pm] = spread.positions[i] || [`Card ${i + 1}`, ""]; return `${i + 1}. ${pn} (${pm}): ${c.name}${d.rev ? ", REVERSED" : ""}${IMAGERY[c.id] ? ` — picture: ${IMAGERY[c.id]}` : ""}`; });
+  const rel = relations(draws, spread);
+  return `Style requested: ${style.name}. ${style.desc}
+Spread: ${spread.name}. ${spread.desc || ""}
+Question: ${question || "(none stated; a general reading on what most needs attention)"}
+Cards, in the order laid:
+${lines.join("\n")}
+${rel.length ? `\nRelations the app has noticed (use what helps, ignore what doesn't):\n- ${rel.join("\n- ")}` : ""}
+
+Give the full reading now, about 600 to 900 words.`;
+}
+/* ask Claude to identify real cards in a photograph */
+export const IDENTIFY_PROMPT = `This photograph shows tarot cards laid out on a surface. Identify every card you can see. For each card give its standard name (e.g. "The Fool", "Three of Cups", "Queen of Pentacles"; use Wands, Cups, Swords and Pentacles for the suits even if the deck names them differently), whether it is reversed (upside down relative to the viewer), and its position in the layout as a row and column counted from the top left, plus its order reading left to right and top to bottom. If the deck is not Rider–Waite, identify by number, suit symbols and the figure. If a card is unclear, give your best guess and mark it uncertain.
+Answer with JSON only, no prose, in this exact shape:
+{"deck": "name or description of the deck", "cards": [{"order": 1, "name": "The Fool", "reversed": false, "row": 1, "col": 1, "uncertain": false}]}`;
