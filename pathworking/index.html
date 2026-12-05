@@ -254,6 +254,19 @@
           <div id="rd-drawn" class="rd-drawn"></div>
         </div>
         <div id="rd-result" hidden></div>
+        <details class="prep-sec" data-sec="rd-photo">
+          <summary><span class="prep-num">📷</span> Read real cards from a photo <span class="prep-sub">your own deck, identified by Claude or entered by hand</span></summary>
+          <div class="prep-body">
+            <p class="note">Lay your cards out, photograph them from above in good light, and choose the picture. With an API key saved, Claude identifies each card and its orientation; without one, add the cards by hand in the order you laid them. Name the positions if you used a spread the app does not know.</p>
+            <label class="field">Photo<input id="ph-file" type="file" accept="image/*" capture="environment"></label>
+            <div id="ph-preview" class="ph-preview"></div>
+            <div class="transport"><button class="btn btn-wide" id="ph-identify" type="button" disabled>Identify the cards with Claude</button><button class="btn" id="ph-add" type="button">+ Add a card by hand</button></div>
+            <div id="ph-rows" class="ph-rows"></div>
+            <label class="field">Your question<textarea id="ph-question" rows="2" placeholder="What did you ask the cards?"></textarea></label>
+            <label class="field">Read as<select id="ph-spread"></select></label>
+            <button class="btn btn-gold btn-wide" id="ph-read" type="button" disabled>Read these cards</button>
+          </div>
+        </details>
         <h2 class="h">Saved readings</h2>
         <div class="row2">
           <label class="field">Filter<select id="rd-filter"><option value="">All spreads</option></select></label>
