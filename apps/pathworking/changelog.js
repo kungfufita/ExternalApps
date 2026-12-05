@@ -2,9 +2,18 @@
    Newest first. Each entry: version, date, title, and items tagged
    feature | adjusted | fixed | content. Add a new entry at the top for every release. */
 
-export const APP_VERSION = "1.7.1";
+export const APP_VERSION = "1.8.0";
 
 export const CHANGELOG = [
+  { version: "1.8.0", date: "2026-12-05", title: "Readings in prose, real cards from a photo, card relations, an intuitive style",
+    items: [
+      { type: "feature", text: "Every reading now opens with the reading in prose: the shape of the whole, then each card described from its picture and read in its place and against its neighbour, the cards against each other, and a closing with one thing to do. Spoken, saved and exported." },
+      { type: "feature", text: "Read real cards from a photograph: lay out your own deck, photograph it, and let Claude identify each card and its orientation (with your key) or enter them by hand; then read them in a named spread or simply as laid, with positions you name." },
+      { type: "feature", text: "Relations between the cards: the Book T triad rule (a card flanked by allied or contrary elements), the pairs each spread sets against each other (what crosses the heart, foundation against crown, hopes and fears against the outcome, mercy against severity, and more), and mirrored numbers and ranks. Used in the prose, the notes and the Claude prompt." },
+      { type: "feature", text: "A sixth style, Intuitive (contemplative): slow, image-led, ending with a card to sit with. Described honestly as a way of reading, not a claim to see other worlds." },
+      { type: "adjusted", text: "The Claude reading now uses a master-reader persona and a fuller brief (pictures, positions, relations) and asks for a structured 600 to 900 word reading in the second person." },
+      { type: "content", text: "A plain note in the method section: the app does not reach other dimensions, and no app can; what it offers is disciplined attention, which is where the traditions say insight arrives." },
+    ] },
   { version: "1.7.1", date: "2026-12-04", title: "Investigate a card with extra cards",
     items: [
       { type: "feature", text: "Investigate any card in a reading by drawing extra cards about it: Explain (one card restating it), Expand (three: beneath it, within it, beyond it) or Go deeper (five: root cause, hidden influence, who or what carries it, what opposes it, resolution). Draw them by letting the deck choose, choosing face-down, or stopping a small shuffle." },
